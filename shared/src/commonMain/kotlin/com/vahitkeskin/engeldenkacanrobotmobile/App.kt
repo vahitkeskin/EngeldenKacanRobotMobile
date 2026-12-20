@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vahitkeskin.engeldenkacanrobotmobile.data.MockTelemetryRepository
+import com.vahitkeskin.engeldenkacanrobotmobile.data.TcpTelemetryRepository
 import com.vahitkeskin.engeldenkacanrobotmobile.i18n.LanguageMode
 import com.vahitkeskin.engeldenkacanrobotmobile.i18n.Strings
 import com.vahitkeskin.engeldenkacanrobotmobile.presentation.ui.DashboardScreen
@@ -54,7 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
  */
 @Composable
 fun App() {
-    val repository = remember { MockTelemetryRepository() }
+    val repository = remember { TcpTelemetryRepository() }
     var themeMode by rememberSaveable { mutableStateOf(ThemeMode.SYSTEM) }
     var languageMode by rememberSaveable { mutableStateOf(LanguageMode.SYSTEM) }
 
