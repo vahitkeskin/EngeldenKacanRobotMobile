@@ -21,4 +21,7 @@ interface ITelemetryRepository {
 
     // ⚡ Batarya & Şarj Simülasyonu / Durum Yönetimi
     fun toggleChargingSimulation()
+
+    fun configureWifi(ssid: String, password: String) {}
+    fun requestWifiStatus() {}
 }
