@@ -1,0 +1,246 @@
+package com.vahitkeskin.engeldenkacanrobotmobile.data
+
+import com.vahitkeskin.engeldenkacanrobotmobile.domain.model.RobotState
+import com.vahitkeskin.engeldenkacanrobotmobile.domain.model.RobotTelemetry
+import com.vahitkeskin.engeldenkacanrobotmobile.domain.repository.ITelemetryRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+class TcpTelemetryRepository : ITelemetryRepository {
+    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val writeMutex = Mutex()
+    private val client = TcpLineClient()
+
+    private val _telemetry = MutableStateFlow(RobotTelemetry.noSignal())
+    override val telemetry: StateFlow<RobotTelemetry> = _telemetry.asStateFlow()
+
+    private val _logs = MutableStateFlow<List<String>>(emptyList())
+    override val logs: StateFlow<List<String>> = _logs.asStateFlow()
+
+    private val _isConnected = MutableStateFlow(false)
+    override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
+
+    private var readerJob: Job? = null
+    private var lastTarget: String = DEFAULT_TARGET
+
+    override fun connect(target: String) {
+        disconnect()
+        lastTarget = target.ifBlank { DEFAULT_TARGET }
+        val (host, port) = parseTarget(lastTarget)
+        addLog("[Wi-Fi] $host:$port adresine bağlanılıyor...")
+        scope.launch {
+            try {
+                client.connect(host, port, 4000)
+                _isConnected.value = true
+                addLog("[Wi-Fi] ESP32 köprüsüne bağlandı.")
+                sendRaw("WIFI:GET")
+                startReader()
+            } catch (e: Exception) {
+                _isConnected.value = false
+                _telemetry.value = RobotTelemetry.noSignal()
+                addLog("[Wi-Fi] Bağlantı kurulamadı: ${e.message}")
+            }
+        }
+    }
+
+    override fun disconnect() {
+        readerJob?.cancel()
+        readerJob = null
+        client.close()
+        if (_isConnected.value) addLog("[Wi-Fi] Bağlantı kesildi.")
+        _isConnected.value = false
+        _telemetry.value = RobotTelemetry.noSignal()
+    }
+
+    override fun sendDriveCommand(command: String, pwmSpeed: Int) {
+        val normalized = command.uppercase().trim()
+        val dir = when (normalized) {
+            "FORWARD", "FWD" -> "FWD"
+            "BACKWARD", "REV" -> "REV"
+            "LEFT" -> "LEFT"
+            "RIGHT" -> "RIGHT"
+            else -> "STOP"
+        }
+        sendRaw(if (dir == "STOP") "DRIVE:STOP" else "DRIVE:$dir:$pwmSpeed")
+        _telemetry.value = _telemetry.value.copy(
+            isManualMode = true,
+            state = if (dir == "STOP") RobotState.STOPPED else RobotState.MANUAL_OVERRIDE,
+            manualDriveCommand = normalized,
+            targetPwmSpeed = pwmSpeed
+        )
+    }
+
+    override fun setServoAngle(angle: Int) {
+        val clamped = angle.coerceIn(0, 180)
+        sendRaw("SERVO:$clamped")
+        _telemetry.value = _telemetry.value.copy(servoAngle = clamped)
+    }
+
+    override fun emergencyStop() {
+        sendRaw("STOP")
+        _telemetry.value = _telemetry.value.copy(
+            isManualMode = true,
+            state = RobotState.STOPPED,
+            manualDriveCommand = "STOP"
+        )
+        addLog("[ACİL FREN] STOP gönderildi.")
+    }
+
+    override fun startAutonomous() {
+        sendRaw("MODE:AUTO")
+        _telemetry.value = _telemetry.value.copy(isManualMode = false, state = RobotState.CRUISING)
+        addLog("[Mod] Otonom moda geçildi.")
+    }
+
+    override fun setManualMode(enabled: Boolean) {
+        if (enabled) {
+            sendRaw("MODE:MANUAL")
+            _telemetry.value = _telemetry.value.copy(
+                isManualMode = true,
+                state = RobotState.MANUAL_OVERRIDE,
+                manualDriveCommand = "STOP"
+            )
+            addLog("[Mod] Manuel kumanda aktif.")
+        } else {
+            startAutonomous()
+        }
+    }
+
+    override fun triggerHorn() {
+        sendRaw("BUZZER")
+        addLog("[Korna] BUZZER gönderildi.")
+    }
+
+    override fun toggleChargingSimulation() {
+        addLog("[Güç] Şarj simülasyonu gerçek donanımda kapalı.")
+    }
+
+    override fun configureWifi(ssid: String, password: String) {
+        val cleanSsid = ssid.trim()
+        if (cleanSsid.isEmpty()) {
+            addLog("[Wi-Fi] SSID boş olamaz.")
+            return
+        }
+        sendRaw("WIFI:SET:$cleanSsid:${password.trim()}")
+        addLog("[Wi-Fi] Ayar ESP32'ye gönderildi: $cleanSsid")
+    }
+
+    override fun requestWifiStatus() {
+        sendRaw("WIFI:GET")
+    }
+
+    private fun startReader() {
+        readerJob?.cancel()
+        readerJob = scope.launch {
+            while (isActive && client.isOpen()) {
+                val line = try {
+                    client.readLine(400)
+                } catch (e: Exception) {
+                    addLog("[Wi-Fi] Okuma hatası: ${e.message}")
+                    break
+                } ?: continue
+                handleLine(line.trim())
+            }
+            if (_isConnected.value) {
+                addLog("[Wi-Fi] Köprü hattı kapandı.")
+                _isConnected.value = false
+                _telemetry.value = RobotTelemetry.noSignal()
+            }
+        }
+    }
+
+    private fun handleLine(line: String) {
+        if (line.isEmpty()) return
+        if (line.contains("\"wifi_status\"")) {
+            addLog("[ESP32] $line")
+            val ip = extract(line, "ip")
+            val ssid = extract(line, "ssid")
+            if (ip != null || ssid != null) {
+                val current = _telemetry.value
+                _telemetry.value = current.copy(
+                    i2cInfo = current.i2cInfo.copy(
+                        isWifiConnected = line.contains("CONNECTED") || line.contains("AP_MODE"),
+                        wifiSsid = ssid ?: current.i2cInfo.wifiSsid,
+                        ipAddress = ip ?: current.i2cInfo.ipAddress
+                    )
+                )
+            }
+            return
+        }
+        if (line.contains("\"front\"") && line.contains("\"angle\"")) {
+            parseTelemetry(line)
+        } else {
+            addLog("[ESP32] $line")
+        }
+    }
+
+    private fun parseTelemetry(raw: String) {
+        val front = extract(raw, "front")?.toIntOrNull() ?: return
+        val angle = extract(raw, "angle")?.toIntOrNull() ?: 90
+        val state = extract(raw, "state")?.toIntOrNull() ?: 0
+        val left = extract(raw, "left")?.toIntOrNull() ?: -1
+        val right = extract(raw, "right")?.toIntOrNull() ?: -1
+        val vbat = extract(raw, "vbat")?.toFloatOrNull() ?: _telemetry.value.batteryVoltage
+        val bat = extract(raw, "bat")?.toIntOrNull() ?: _telemetry.value.batteryPercentage
+        val chg = extract(raw, "chg") == "1"
+        val current = _telemetry.value
+        _telemetry.value = current.copy(
+            frontDistance = front,
+            servoAngle = angle,
+            state = RobotState.fromCode(state),
+            leftDistance = left,
+            rightDistance = right,
+            batteryVoltage = vbat,
+            batteryPercentage = bat,
+            isCharging = chg,
+            hasSignal = true,
+            timestamp = 0L,
+            isManualMode = state == 3
+        )
+    }
+
+    private fun sendRaw(command: String) {
+        scope.launch {
+            writeMutex.withLock {
+                try {
+                    if (client.isOpen()) client.writeLine(command)
+                } catch (e: Exception) {
+                    addLog("[Wi-Fi] Komut gönderilemedi: ${e.message}")
+                }
+            }
+        }
+    }
+
+    private fun addLog(msg: String) {
+        val current = _logs.value.toMutableList()
+        if (current.size > 40) current.removeAt(0)
+        current.add(msg)
+        _logs.value = current
+    }
+
+    companion object {
+        const val DEFAULT_TARGET = "192.168.1.101:8080"
+
+        fun parseTarget(target: String): Pair<String, Int> {
+            val clean = target.trim().removePrefix("tcp://")
+            val parts = clean.split(":")
+            val host = parts[0].ifBlank { "192.168.1.101" }
+            val port = parts.getOrNull(1)?.toIntOrNull() ?: 8080
+            return host to port
+        }
+
+        fun extract(json: String, key: String): String? {
+            val pattern = "\"$key\"\\s*:\\s*\"?([^\",}]+)\"?".toRegex()
+            return pattern.find(json)?.groupValues?.getOrNull(1)
+        }
+    }
+}
