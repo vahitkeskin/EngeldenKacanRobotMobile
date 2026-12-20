@@ -25,12 +25,14 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.vahitkeskin.engeldenkacanrobotmobile.SetSystemBarsTheme
 import com.vahitkeskin.engeldenkacanrobotmobile.data.MockTelemetryRepository
+import com.vahitkeskin.engeldenkacanrobotmobile.data.TcpTelemetryRepository
 import com.vahitkeskin.engeldenkacanrobotmobile.domain.model.RobotState
 import com.vahitkeskin.engeldenkacanrobotmobile.domain.model.RobotTelemetry
 import com.vahitkeskin.engeldenkacanrobotmobile.domain.repository.ITelemetryRepository
@@ -63,6 +65,9 @@ fun DashboardScreen(
     val telemetry by repository.telemetry.collectAsState()
     val logs by repository.logs.collectAsState()
     val isConnected by repository.isConnected.collectAsState()
+    var robotTarget by remember { mutableStateOf(TcpTelemetryRepository.DEFAULT_TARGET) }
+    var wifiSsid by remember { mutableStateOf("") }
+    var wifiPass by remember { mutableStateOf("") }
 
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
@@ -127,12 +132,19 @@ fun DashboardScreen(
                 colors = colors
             )
 
-            // DONANIMA BAĞLAN / BAĞLANTIYI KES BUTONU
-            HardwareConnectionButton(
+            WifiBridgeCard(
+                colors = colors,
+                robotTarget = robotTarget,
+                wifiSsid = wifiSsid,
+                wifiPass = wifiPass,
                 isConnected = isConnected,
+                onTargetChange = { robotTarget = it },
+                onSsidChange = { wifiSsid = it },
+                onPassChange = { wifiPass = it },
                 onConnectToggle = {
-                    if (isConnected) repository.disconnect() else repository.connect("/dev/cu.usbserial-1240")
-                }
+                    if (isConnected) repository.disconnect() else repository.connect(robotTarget)
+                },
+                onSendWifi = { repository.configureWifi(wifiSsid, wifiPass) }
             )
 
             // BATARYA & GÜÇ YÖNETİM KARTI (2S Li-Ion: 7.4V / 8.4V)
@@ -255,27 +267,79 @@ private fun HeaderCard(
 }
 
 @Composable
-private fun HardwareConnectionButton(
+private fun WifiBridgeCard(
+    colors: AppColors,
+    robotTarget: String,
+    wifiSsid: String,
+    wifiPass: String,
     isConnected: Boolean,
-    onConnectToggle: () -> Unit
+    onTargetChange: (String) -> Unit,
+    onSsidChange: (String) -> Unit,
+    onPassChange: (String) -> Unit,
+    onConnectToggle: () -> Unit,
+    onSendWifi: () -> Unit
 ) {
-    Button(
-        onClick = onConnectToggle,
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(38.dp),
-        contentPadding = PaddingValues(0.dp),
-        shape = RoundedCornerShape(10.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (isConnected) EKRobotColor.Status.DangerDark else EKRobotColor.Brand.BluePrimary
-        )
+            .clip(RoundedCornerShape(10.dp))
+            .background(colors.bgCard)
+            .border(0.8.dp, colors.border, RoundedCornerShape(10.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = if (isConnected) "⚡ " + Strings.disconnect else "🔌 " + Strings.connect,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
+        OutlinedTextField(
+            value = robotTarget,
+            onValueChange = onTargetChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("ESP32 IP:PORT", fontSize = 11.sp) }
         )
+        Button(
+            onClick = onConnectToggle,
+            modifier = Modifier.fillMaxWidth().height(38.dp),
+            contentPadding = PaddingValues(0.dp),
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (isConnected) EKRobotColor.Status.DangerDark else EKRobotColor.Brand.BluePrimary
+            )
+        ) {
+            Text(
+                text = if (isConnected) "⚡ " + Strings.disconnect else "🔌 " + Strings.connect,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+        OutlinedTextField(
+            value = wifiSsid,
+            onValueChange = onSsidChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text(if (Strings.isTurkish()) "Wi-Fi adı" else "Wi-Fi SSID", fontSize = 11.sp) }
+        )
+        OutlinedTextField(
+            value = wifiPass,
+            onValueChange = onPassChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            label = { Text(if (Strings.isTurkish()) "Wi-Fi şifresi" else "Wi-Fi password", fontSize = 11.sp) }
+        )
+        Button(
+            onClick = onSendWifi,
+            enabled = isConnected && wifiSsid.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().height(36.dp),
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = EKRobotColor.Status.Success)
+        ) {
+            Text(
+                text = if (Strings.isTurkish()) "Wi-Fi bilgisini ESP32'ye yaz" else "Write Wi-Fi to ESP32",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
     }
 }
 
