@@ -41,11 +41,10 @@ fun I2CNetworkCard(
     // Cihazın işletim sisteminden %100 GERÇEK anlık ağ bilgilerini al
     val realNet = remember { getRealNetworkInfo() }
 
-    // Arduino donanım I2C slave parametreleri (Atmega328P Wire.h)
-    val i2cAddress = "0x08"
-    val i2cSpeed = "100 kHz (Standart I2C)"
-    val sdaPin = "A4 (Pin 18/20)"
-    val sclPin = "A5 (Pin 19/21)"
+    val i2cAddress = telemetry.i2cInfo.busProtocol
+    val i2cSpeed = "115200 8N1"
+    val sdaPin = telemetry.i2cInfo.sdaPin
+    val sclPin = telemetry.i2cInfo.sclPin
 
     Box(
         modifier = modifier
@@ -130,7 +129,7 @@ fun I2CNetworkCard(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "Slave: $i2cAddress",
+                                text = "UART D21/D22",
                                 fontSize = 10.sp,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.SemiBold,
@@ -142,7 +141,7 @@ fun I2CNetworkCard(
                                 color = colors.textMuted
                             )
                             Text(
-                                text = "IP: ${realNet.ipAddress}",
+                                text = "IP: ${telemetry.i2cInfo.ipAddress.ifBlank { realNet.ipAddress }}",
                                 fontSize = 10.sp,
                                 fontFamily = FontFamily.Monospace,
                                 color = colors.textMuted
@@ -204,8 +203,8 @@ fun I2CNetworkCard(
                     ) {
                         InfoBox(
                             title = Strings.i2cSlaveAddr,
-                            value = "$i2cAddress (7-bit)",
-                            subtext = "Atmega328P Hardware Slave",
+                            value = i2cAddress,
+                            subtext = "ESP32 GPIO21 RX / GPIO22 TX",
                             highlightColor = EKRobotColor.Brand.SkyAccent,
                             colors = colors,
                             modifier = Modifier.weight(1f)
@@ -213,7 +212,7 @@ fun I2CNetworkCard(
                         InfoBox(
                             title = Strings.i2cBusSpeed,
                             value = i2cSpeed,
-                            subtext = Strings.i2cOscillator,
+                            subtext = "Arduino pin 1/0",
                             highlightColor = EKRobotColor.Status.Success,
                             colors = colors,
                             modifier = Modifier.weight(1f)
