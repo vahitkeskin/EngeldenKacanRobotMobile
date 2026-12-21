@@ -58,6 +58,10 @@ fun App() {
     var themeMode by rememberSaveable { mutableStateOf(ThemeMode.SYSTEM) }
     var languageMode by rememberSaveable { mutableStateOf(LanguageMode.SYSTEM) }
 
+    LaunchedEffect(Unit) {
+        repository.connect(TcpTelemetryRepository.DEFAULT_TARGET)
+    }
+
     val systemInDark = isSystemInDarkTheme()
     val isDark = when (themeMode) {
         ThemeMode.SYSTEM -> systemInDark
