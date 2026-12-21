@@ -313,7 +313,7 @@ fun Robot3DHeaderCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "I2C Motor • 0x08",
+                    text = "UART • D21/D22",
                     color = colors.textMuted,
                     fontSize = 8.5.sp,
                     maxLines = 1,
