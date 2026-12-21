@@ -12,5 +12,16 @@
 	<false/>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>EK Robot, ESP32 Wi-Fi köprüsüne bağlanıp robotu yönetmek ve telemetri izlemek için yerel ağı kullanır.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>EK Robot, ESP32 köprüsüne yazmak için telefonun bağlı olduğu Wi-Fi adını okur. Wi-Fi şifresi okunmaz.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>EK Robot, ESP32 köprüsüne yazmak için telefonun bağlı olduğu Wi-Fi adını okur. Wi-Fi şifresi okunmaz.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 </dict>
 </plist>
