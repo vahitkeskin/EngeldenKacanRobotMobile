@@ -20,7 +20,7 @@ object Strings {
     }
 
     val appTitle: String get() = "EK Robot"
-    val i2cBus: String get() = if (isTurkish()) "I2C Veri Yolu (0x08)" else "I2C Bus (0x08)"
+    val i2cBus: String get() = if (isTurkish()) "UART Köprü (D21/D22)" else "UART Bridge (D21/D22)"
     val connect: String get() = if (isTurkish()) "Donanıma Bağlan" else "Connect Hardware"
     val disconnect: String get() = if (isTurkish()) "Bağlantıyı Kes" else "Disconnect"
     val radarTitle: String get() = if (isTurkish()) "ULTRASONİK RADAR TARAMASI" else "ULTRASONIC RADAR SWEEP"
@@ -35,7 +35,7 @@ object Strings {
     val dangerCorridor: String get() = if (isTurkish()) "🔴 TEHLİKE" else "🔴 DANGER"
     val leftCorridor: (Int) -> String get() = { d -> if (isTurkish()) "Sol Koridor: ${if (d > 0) "$d cm" else "--"}" else "Left Corridor: ${if (d > 0) "$d cm" else "--"}" }
     val rightCorridor: (Int) -> String get() = { d -> if (isTurkish()) "Sağ Koridor: ${if (d > 0) "$d cm" else "--"}" else "Right Corridor: ${if (d > 0) "$d cm" else "--"}" }
-    val logTitle: String get() = if (isTurkish()) "I2C & TELEMETRİ GÜNLÜĞÜ" else "I2C & TELEMETRY LOG"
+    val logTitle: String get() = if (isTurkish()) "UART & TELEMETRİ GÜNLÜĞÜ" else "UART & TELEMETRY LOG"
     val themeLabel: String get() = if (isTurkish()) "Tema" else "Theme"
     val langLabel: String get() = if (isTurkish()) "Dil" else "Language"
     val optSystem: String get() = if (isTurkish()) "Sistem" else "System"
@@ -115,15 +115,15 @@ object Strings {
     val waitingTelemetryStream: String get() = if (isTurkish()) "> Telemetri akışı bekleniyor..." else "> Waiting for telemetry stream..."
 
     // I2C & Wi-Fi Köprü Bilgileri
-    val i2cCardTitle: String get() = if (isTurkish()) "I2C VERİYOLU & AĞ BİLGİLERİ" else "I2C BUS & NETWORK INFO"
-    val i2cBusSubtitle: String get() = if (isTurkish()) "Bağlı I2C Slave & Wi-Fi Donanım Detayları" else "Connected I2C Slave & Wi-Fi Hardware Details"
-    val i2cSectionHardware: String get() = if (isTurkish()) "I2C VERİYOLU PARAMETRELERİ" else "I2C BUS PARAMETERS"
+    val i2cCardTitle: String get() = if (isTurkish()) "UART & WI-FI KÖPRÜ BİLGİLERİ" else "UART & WI-FI BRIDGE INFO"
+    val i2cBusSubtitle: String get() = if (isTurkish()) "ESP32 D21/D22 UART ve Wi-Fi donanım detayları" else "ESP32 D21/D22 UART and Wi-Fi hardware details"
+    val i2cSectionHardware: String get() = if (isTurkish()) "UART KÖPRÜ PARAMETRELERİ" else "UART BRIDGE PARAMETERS"
     val i2cSectionNetwork: String get() = if (isTurkish()) "WIFI & AĞ KÖPRÜSÜ BİLGİLERİ" else "WIFI & NETWORK BRIDGE INFO"
-    val i2cSectionRegisters: String get() = if (isTurkish()) "I2C KAYIT (REGISTER) HARİTASI" else "I2C REGISTER MAP"
+    val i2cSectionRegisters: String get() = if (isTurkish()) "CANLI TELEMETRİ ALANLARI" else "LIVE TELEMETRY FIELDS"
     val i2cSectionStats: String get() = if (isTurkish()) "HABERLEŞME & SAĞLIK İSTATİSTİKLERİ" else "COMMUNICATION & HEALTH STATS"
-    val i2cSlaveAddr: String get() = if (isTurkish()) "I2C Adresi" else "I2C Address"
-    val i2cBusSpeed: String get() = if (isTurkish()) "Veriyolu Hızı" else "Bus Speed"
-    val i2cPins: String get() = if (isTurkish()) "SDA / SCL Pinleri" else "SDA / SCL Pins"
+    val i2cSlaveAddr: String get() = if (isTurkish()) "Köprü Protokolü" else "Bridge Protocol"
+    val i2cBusSpeed: String get() = if (isTurkish()) "UART Hızı" else "UART Speed"
+    val i2cPins: String get() = if (isTurkish()) "Arduino / ESP32 Pinleri" else "Arduino / ESP32 Pins"
     val i2cStatus: String get() = if (isTurkish()) "Hat Durumu" else "Line Status"
     val i2cHealthy: String get() = if (isTurkish()) "Aktif / Sağlıklı (ACK OK)" else "Active / Healthy (ACK OK)"
     val i2cOscillator: String get() = if (isTurkish()) "16 MHz Osilatör" else "16 MHz Oscillator"
@@ -165,8 +165,8 @@ object Strings {
     // Ayarlar Ekranı Donanım Bilgileri
     val hwMcu: String get() = if (isTurkish()) "Mikrodenetleyici" else "Microcontroller"
     val hwMcuDesc: String get() = "Arduino Uno R3 (ATmega328P @ 16 MHz)"
-    val hwI2cBus: String get() = if (isTurkish()) "I2C Veriyolu" else "I2C Bus"
-    val hwI2cDesc: String get() = if (isTurkish()) "Slave Adresi 0x08 • Standart Hız 100 kHz" else "Slave Address 0x08 • Standard Speed 100 kHz"
+    val hwI2cBus: String get() = if (isTurkish()) "UART Köprü" else "UART Bridge"
+    val hwI2cDesc: String get() = if (isTurkish()) "Pin 1→D21 • Pin 0→D22 • GND • 115200" else "Pin 1→D21 • Pin 0→D22 • GND • 115200"
     val hwMotorDriver: String get() = if (isTurkish()) "Motor Sürücü" else "Motor Driver"
     val hwMotorDesc: String get() = if (isTurkish()) "L298N Çift H-Köprüsü (2x TT DC Motor)" else "L298N Dual H-Bridge (2x TT DC Motors)"
     val hwSonar: String get() = if (isTurkish()) "Ultrasonik Sonar" else "Ultrasonic Sonar"
@@ -213,12 +213,12 @@ object Strings {
     // Splash Screen
     val splashTitle: String get() = "EK ROBOT"
     val splashSubtitle: String get() = if (isTurkish()) "OTONOM ENGEL TESPİT & TELEMETRİ SİSTEMİ" else "AUTONOMOUS OBSTACLE DETECTION & TELEMETRY"
-    val splashStep1: String get() = if (isTurkish()) "I2C Veri Yolu (0x08) Başlatılıyor..." else "Initializing I2C Bus (0x08)..."
+    val splashStep1: String get() = if (isTurkish()) "ESP32 UART köprüsü (D21/D22) başlatılıyor..." else "Starting ESP32 UART bridge (D21/D22)..."
     val splashStep2: String get() = if (isTurkish()) "HC-SR04 Ultrasonik Sonar Testi..." else "Testing HC-SR04 Ultrasonic Sonar..."
     val splashStep3: String get() = if (isTurkish()) "SG90 Mikro Servo Sıfırlanıyor (90°)..." else "Centering SG90 Micro Servo (90°)..."
     val splashStep4: String get() = if (isTurkish()) "L298N Çift Motor Sürücü Hazır..." else "L298N Dual Motor Driver Ready..."
     val splashStep5: String get() = if (isTurkish()) "Telemetri & Dijital İkiz Hazır!" else "Telemetry & Digital Twin Ready!"
-    val splashHardwareBadge: String get() = "ARDUINO UNO R3 • ATMEGA328P • I2C: 0x08"
+    val splashHardwareBadge: String get() = "ARDUINO UNO R3 • UART 1/0 • ESP32 D21/D22"
     val splashVersion: String get() = "v1.0.0 Production"
     val splashSkipHint: String get() = if (isTurkish()) "Devam etmek için ekrana dokunun" else "Tap screen to continue"
     val splashDevelopedBy: String get() = if (isTurkish()) "vahitkeskin tarafından geliştirildi" else "Developed by vahitkeskin"
