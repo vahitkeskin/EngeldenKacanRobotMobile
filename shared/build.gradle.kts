@@ -15,6 +15,7 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "Shared"
             isStatic = true
+            linkerOpts("-framework", "NetworkExtension", "-framework", "CoreLocation")
         }
     }
     jvm()
