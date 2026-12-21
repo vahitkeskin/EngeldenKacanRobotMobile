@@ -186,7 +186,7 @@ fun SettingsScreen(
             SettingsSectionCard(
                 icon = "🔌",
                 title = Strings.sectionHardwareInfo,
-                subtitle = "Arduino Uno R3 • I2C: 0x08 • L298N • HC-SR04 • SG90",
+                subtitle = "Arduino Uno R3 • UART D21/D22 • ESP32 Wi-Fi • L298N",
                 colors = colors
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
