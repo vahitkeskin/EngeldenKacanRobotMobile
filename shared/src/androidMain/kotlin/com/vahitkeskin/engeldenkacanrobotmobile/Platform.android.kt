@@ -1,7 +1,11 @@
 package com.vahitkeskin.engeldenkacanrobotmobile
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.view.View
@@ -9,6 +13,8 @@ import android.view.WindowInsetsController
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
@@ -93,23 +99,22 @@ actual fun getRealNetworkInfo(): RealNetworkInfo {
     // WifiManager ile gerçek SSID ve RSSI (dBm) al
     if (ctx != null) {
         try {
+            val currentSsid = readAndroidWifiSsid(ctx)
+            if (!currentSsid.isNullOrBlank()) {
+                ssid = currentSsid
+            }
             val wifiManager = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            if (wifiManager != null) {
-                val info = wifiManager.connectionInfo
-                if (info != null && info.networkId != -1) {
-                    val rawSsid = info.ssid
-                    if (!rawSsid.isNullOrBlank() && rawSsid != "<unknown ssid>") {
-                        ssid = rawSsid.removePrefix("\"").removeSuffix("\"")
-                    }
-                    val rssi = info.rssi
-                    if (rssi != -127 && rssi < 0) {
-                        signal = "$rssi dBm"
-                    }
-                    if (mac == "--") {
-                        val hwMac = info.macAddress
-                        if (!hwMac.isNullOrBlank() && hwMac != "02:00:00:00:00:00") {
-                            mac = hwMac
-                        }
+            val info = currentAndroidWifiInfo(ctx, wifiManager)
+            if (info != null && info.networkId != -1) {
+                val rssi = info.rssi
+                if (rssi != -127 && rssi < 0) {
+                    signal = "$rssi dBm"
+                }
+                if (mac == "--") {
+                    @Suppress("DEPRECATION")
+                    val hwMac = info.macAddress
+                    if (!hwMac.isNullOrBlank() && hwMac != "02:00:00:00:00:00") {
+                        mac = hwMac
                     }
                 }
             }
@@ -129,6 +134,66 @@ actual fun getRealNetworkInfo(): RealNetworkInfo {
         macAddress = mac,
         signalLevel = signal
     )
+}
+
+actual fun requestConnectedWifiAccess() {
+    // Runtime permission is requested from MainActivity.
+}
+
+actual suspend fun fetchConnectedWifiSsid(): String? = withContext(Dispatchers.IO) {
+    val ctx = AndroidContextHolder.context ?: return@withContext null
+    readAndroidWifiSsid(ctx)
+}
+
+fun androidWifiSsidPermissions(): Array<String> {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        arrayOf(
+            Manifest.permission.NEARBY_WIFI_DEVICES,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        )
+    } else {
+        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+}
+
+private fun hasAndroidWifiSsidPermission(ctx: Context): Boolean {
+    val nearbyGranted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ctx.checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED
+    val locationGranted =
+        ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    return nearbyGranted || locationGranted
+}
+
+private fun currentAndroidWifiInfo(ctx: Context, wifiManager: WifiManager?): WifiInfo? {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val connectivity = ctx.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val caps = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
+        val transport = caps?.transportInfo as? WifiInfo
+        if (transport != null) return transport
+    }
+    @Suppress("DEPRECATION")
+    return wifiManager?.connectionInfo
+}
+
+private fun readAndroidWifiSsid(ctx: Context): String? {
+    if (!hasAndroidWifiSsidPermission(ctx)) return null
+    return try {
+        val wifiManager = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        val info = currentAndroidWifiInfo(ctx, wifiManager) ?: return null
+        sanitizeWifiSsid(info.ssid)
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun sanitizeWifiSsid(raw: String?): String? {
+    if (raw.isNullOrBlank()) return null
+    val ssid = raw.removePrefix("\"").removeSuffix("\"").trim()
+    if (ssid.isBlank()) return null
+    if (ssid.equals("<unknown ssid>", ignoreCase = true)) return null
+    if (ssid.equals("unknown ssid", ignoreCase = true)) return null
+    if (ssid == "0x") return null
+    return ssid
 }
 
 private fun prefixToSubnet(prefix: Int): String {
