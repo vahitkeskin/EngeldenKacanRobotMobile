@@ -15,6 +15,12 @@ actual fun SetSystemBarsTheme(isDark: Boolean) {
     // Masaüstü işletim sistemlerinde telefon statusbar'ı bulunmaz
 }
 
+actual fun requestConnectedWifiAccess() {
+    // Desktop has no phone Wi-Fi permission prompt.
+}
+
+actual suspend fun fetchConnectedWifiSsid(): String? = null
+
 actual fun getRealNetworkInfo(): RealNetworkInfo {
     var ip = "--"
     var mac = "--"
