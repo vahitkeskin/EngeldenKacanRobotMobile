@@ -22,21 +22,21 @@ data class I2CRegisterEntry(
 )
 
 data class I2CBridgeInfo(
-    val slaveAddress: String = "0x08",
-    val busSpeedKhz: Int = 100,
-    val sdaPin: String = "A4 (Pin 18)",
-    val sclPin: String = "A5 (Pin 19)",
-    val busProtocol: String = "Wire (I2C Slave)",
-    val isBusHealthy: Boolean = true,
+    val slaveAddress: String = "UART",
+    val busSpeedKhz: Int = 115,
+    val sdaPin: String = "Pin 1 TX → D21",
+    val sclPin: String = "Pin 0 RX → D22",
+    val busProtocol: String = "UART 115200 8N1",
+    val isBusHealthy: Boolean = false,
     // Wi-Fi & Ağ Bilgileri
-    val isWifiConnected: Boolean = true,
-    val wifiSsid: String = "RobotNet_2.4G",
+    val isWifiConnected: Boolean = false,
+    val wifiSsid: String = "",
     val ipAddress: String = "192.168.1.101",
     val port: Int = 8080,
     val gatewayIp: String = "192.168.1.1",
     val subnetMask: String = "255.255.255.0",
-    val macAddress: String = "24:6F:28:B4:7E:12",
-    val rssiDbm: Int = -58,
+    val macAddress: String = "",
+    val rssiDbm: Int = 0,
     // Protokol & Sağlık
     val packetRateHz: Int = 20,
     val packetLossPercent: Float = 0.0f,
