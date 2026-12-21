@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,35 +31,21 @@ class TcpTelemetryRepository : ITelemetryRepository {
     override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
 
     private var readerJob: Job? = null
+    private var reconnectJob: Job? = null
     private var lastTarget: String = DEFAULT_TARGET
+    private var shouldStayConnected = false
 
     override fun connect(target: String) {
-        disconnect()
+        shouldStayConnected = true
         lastTarget = target.ifBlank { DEFAULT_TARGET }
-        val (host, port) = parseTarget(lastTarget)
-        addLog("[Wi-Fi] $host:$port adresine bağlanılıyor...")
-        scope.launch {
-            try {
-                client.connect(host, port, 4000)
-                _isConnected.value = true
-                addLog("[Wi-Fi] ESP32 köprüsüne bağlandı.")
-                sendRaw("WIFI:GET")
-                startReader()
-            } catch (e: Exception) {
-                _isConnected.value = false
-                _telemetry.value = RobotTelemetry.noSignal()
-                addLog("[Wi-Fi] Bağlantı kurulamadı: ${e.message}")
-            }
-        }
+        openSocket(lastTarget)
     }
 
     override fun disconnect() {
-        readerJob?.cancel()
-        readerJob = null
-        client.close()
-        if (_isConnected.value) addLog("[Wi-Fi] Bağlantı kesildi.")
-        _isConnected.value = false
-        _telemetry.value = RobotTelemetry.noSignal()
+        shouldStayConnected = false
+        reconnectJob?.cancel()
+        reconnectJob = null
+        closeSocket(logDisconnect = true)
     }
 
     override fun sendDriveCommand(command: String, pwmSpeed: Int) {
@@ -96,9 +83,9 @@ class TcpTelemetryRepository : ITelemetryRepository {
     }
 
     override fun startAutonomous() {
-        sendRaw("MODE:AUTO")
+        sendRaw("START")
         _telemetry.value = _telemetry.value.copy(isManualMode = false, state = RobotState.CRUISING)
-        addLog("[Mod] Otonom moda geçildi.")
+        addLog("[Mod] START gönderildi.")
     }
 
     override fun setManualMode(enabled: Boolean) {
@@ -132,10 +119,32 @@ class TcpTelemetryRepository : ITelemetryRepository {
         }
         sendRaw("WIFI:SET:$cleanSsid:${password.trim()}")
         addLog("[Wi-Fi] Ayar ESP32'ye gönderildi: $cleanSsid")
+        scheduleReconnect(2500)
     }
 
     override fun requestWifiStatus() {
         sendRaw("WIFI:GET")
+    }
+
+    private fun openSocket(target: String) {
+        reconnectJob?.cancel()
+        closeSocket(logDisconnect = false)
+        val (host, port) = parseTarget(target)
+        addLog("[Wi-Fi] $host:$port adresine bağlanılıyor...")
+        scope.launch {
+            try {
+                client.connect(host, port, 4000)
+                _isConnected.value = true
+                addLog("[Wi-Fi] ESP32 köprüsüne bağlandı.")
+                sendRaw("WIFI:GET")
+                startReader()
+            } catch (e: Exception) {
+                _isConnected.value = false
+                _telemetry.value = RobotTelemetry.noSignal()
+                addLog("[Wi-Fi] Bağlantı kurulamadı: ${e.message}")
+                scheduleReconnect(2000)
+            }
+        }
     }
 
     private fun startReader() {
@@ -152,9 +161,14 @@ class TcpTelemetryRepository : ITelemetryRepository {
             }
             if (_isConnected.value) {
                 addLog("[Wi-Fi] Köprü hattı kapandı.")
-                _isConnected.value = false
-                _telemetry.value = RobotTelemetry.noSignal()
             }
+            _isConnected.value = false
+            if (!telemetry.value.hasSignal) {
+                _telemetry.value = RobotTelemetry.noSignal()
+            } else {
+                _telemetry.value = _telemetry.value.copy(hasSignal = false, state = RobotState.DISCONNECTED)
+            }
+            scheduleReconnect(1500)
         }
     }
 
@@ -164,15 +178,28 @@ class TcpTelemetryRepository : ITelemetryRepository {
             addLog("[ESP32] $line")
             val ip = extract(line, "ip")
             val ssid = extract(line, "ssid")
-            if (ip != null || ssid != null) {
-                val current = _telemetry.value
-                _telemetry.value = current.copy(
-                    i2cInfo = current.i2cInfo.copy(
-                        isWifiConnected = line.contains("CONNECTED") || line.contains("AP_MODE"),
-                        wifiSsid = ssid ?: current.i2cInfo.wifiSsid,
-                        ipAddress = ip ?: current.i2cInfo.ipAddress
-                    )
+            val rssi = extract(line, "rssi")?.toIntOrNull()
+            val packets = extract(line, "robot_packets")?.toIntOrNull()
+            val age = extract(line, "robot_age_ms")?.toLongOrNull()
+            val current = _telemetry.value
+            val live = age != null && age < 2000 && (packets ?: 0) > 0
+            _telemetry.value = current.copy(
+                hasSignal = current.hasSignal || live,
+                i2cInfo = current.i2cInfo.copy(
+                    isWifiConnected = line.contains("CONNECTED") || line.contains("AP_MODE"),
+                    wifiSsid = ssid ?: current.i2cInfo.wifiSsid,
+                    ipAddress = ip ?: current.i2cInfo.ipAddress,
+                    rssiDbm = rssi ?: current.i2cInfo.rssiDbm,
+                    packetRateHz = if (live) 20 else 0,
+                    latencyMs = age?.toInt() ?: current.i2cInfo.latencyMs,
+                    isBusHealthy = live
                 )
+            )
+            if (line.contains("\"wifi_status\":\"CONNECTED\"") && ip != null && ip != "0.0.0.0") {
+                val nextTarget = "$ip:8080"
+                if (nextTarget != lastTarget && !ip.startsWith("192.168.4.")) {
+                    lastTarget = nextTarget
+                }
             }
             return
         }
@@ -204,7 +231,8 @@ class TcpTelemetryRepository : ITelemetryRepository {
             isCharging = chg,
             hasSignal = true,
             timestamp = 0L,
-            isManualMode = state == 3
+            isManualMode = state == 3,
+            i2cInfo = current.i2cInfo.copy(isBusHealthy = true, packetRateHz = 20)
         )
     }
 
@@ -220,6 +248,27 @@ class TcpTelemetryRepository : ITelemetryRepository {
         }
     }
 
+    private fun scheduleReconnect(delayMs: Long) {
+        if (!shouldStayConnected) return
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch {
+            delay(delayMs)
+            if (shouldStayConnected && !client.isOpen()) {
+                addLog("[Wi-Fi] Yeniden bağlanılıyor: $lastTarget")
+                openSocket(lastTarget)
+            }
+        }
+    }
+
+    private fun closeSocket(logDisconnect: Boolean) {
+        readerJob?.cancel()
+        readerJob = null
+        client.close()
+        if (logDisconnect && _isConnected.value) addLog("[Wi-Fi] Bağlantı kesildi.")
+        _isConnected.value = false
+        if (logDisconnect) _telemetry.value = RobotTelemetry.noSignal()
+    }
+
     private fun addLog(msg: String) {
         val current = _logs.value.toMutableList()
         if (current.size > 40) current.removeAt(0)
@@ -229,6 +278,7 @@ class TcpTelemetryRepository : ITelemetryRepository {
 
     companion object {
         const val DEFAULT_TARGET = "192.168.1.101:8080"
+        const val AP_TARGET = "192.168.4.1:8080"
 
         fun parseTarget(target: String): Pair<String, Int> {
             val clean = target.trim().removePrefix("tcp://")
