@@ -22,3 +22,15 @@ data class RealNetworkInfo(
 )
 
 expect fun getRealNetworkInfo(): RealNetworkInfo
+
+/**
+ * Ask the OS for whatever permission is required to read the current Wi-Fi SSID.
+ * Password access is not requested because neither Android nor iOS exposes it.
+ */
+expect fun requestConnectedWifiAccess()
+
+/**
+ * Current Wi-Fi network name, or null when it cannot be read.
+ * Does not return placeholder labels such as "Wi-Fi (wlan0)".
+ */
+expect suspend fun fetchConnectedWifiSsid(): String?
