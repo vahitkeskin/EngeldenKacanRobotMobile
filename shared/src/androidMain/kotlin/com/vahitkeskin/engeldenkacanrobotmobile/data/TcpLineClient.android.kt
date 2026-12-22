@@ -35,7 +35,9 @@ actual class TcpLineClient actual constructor() {
         val r = reader ?: return null
         s.soTimeout = timeoutMs
         return try {
-            r.readLine()
+            val line = r.readLine()
+            if (line == null) close()
+            line
         } catch (_: java.net.SocketTimeoutException) {
             null
         }

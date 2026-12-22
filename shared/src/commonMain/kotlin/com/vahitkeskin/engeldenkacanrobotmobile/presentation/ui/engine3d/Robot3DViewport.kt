@@ -50,11 +50,17 @@ fun Robot3DViewport(
     var leftWheelAngle by remember { mutableFloatStateOf(0f) }
     var rightWheelAngle by remember { mutableFloatStateOf(0f) }
     var sonarWavePhase by remember { mutableFloatStateOf(0f) }
+    var displayedServoAngle by remember { mutableFloatStateOf(telemetry.servoAngle.toFloat()) }
+    val latestTelemetry by rememberUpdatedState(telemetry)
 
     val leftMoving = telemetry.leftWheelState.direction != WheelDirection.STOPPED
     val rightMoving = telemetry.rightWheelState.direction != WheelDirection.STOPPED
     val sonarActive = telemetry.hasSignal && telemetry.frontDistance > 0
     val isAnimating = leftMoving || rightMoving || sonarActive
+    val renderAngle = if (isAnimating) displayedServoAngle else telemetry.servoAngle.toFloat()
+    val renderTelemetry = telemetry.copy(
+        servoAngle = kotlin.math.round(renderAngle).toInt().coerceIn(0, 180)
+    )
 
     val gestureModifier = if (is3dActive) {
         Modifier.pointerInput(is3dActive) {
@@ -170,28 +176,34 @@ fun Robot3DViewport(
 
     // 1. CANLI MOTOR & SONAR ANİMASYON DÖNGÜSÜ (Hareket varken VSYNC ile senkron 60-120 FPS)
     if (isAnimating) {
-        LaunchedEffect(isAnimating, telemetry) {
+        LaunchedEffect(isAnimating) {
             var lastTime = 0L
             while (isActive) {
                 withFrameMillis { frameTime ->
+                    val current = latestTelemetry
                     if (lastTime != 0L) {
                         val dt = ((frameTime - lastTime) / 1000f).coerceIn(0.001f, 0.05f)
+                        val leftState = current.leftWheelState
+                        val rightState = current.rightWheelState
 
-                        if (leftMoving) {
-                            val dir = if (telemetry.leftWheelState.direction == WheelDirection.FORWARD) 1f else -1f
-                            val speedRatio = (telemetry.leftWheelState.speedPwm / 255f).coerceIn(0.25f, 1.0f)
+                        if (leftState.direction != WheelDirection.STOPPED) {
+                            val dir = if (leftState.direction == WheelDirection.FORWARD) 1f else -1f
+                            val speedRatio = (leftState.speedPwm / 255f).coerceIn(0.25f, 1.0f)
                             leftWheelAngle = (leftWheelAngle + dir * speedRatio * 320f * dt) % 360f
                         }
 
-                        if (rightMoving) {
-                            val dir = if (telemetry.rightWheelState.direction == WheelDirection.FORWARD) 1f else -1f
-                            val speedRatio = (telemetry.rightWheelState.speedPwm / 255f).coerceIn(0.25f, 1.0f)
+                        if (rightState.direction != WheelDirection.STOPPED) {
+                            val dir = if (rightState.direction == WheelDirection.FORWARD) 1f else -1f
+                            val speedRatio = (rightState.speedPwm / 255f).coerceIn(0.25f, 1.0f)
                             rightWheelAngle = (rightWheelAngle + dir * speedRatio * 320f * dt) % 360f
                         }
 
-                        if (sonarActive) {
+                        if (current.hasSignal && current.frontDistance > 0) {
                             sonarWavePhase = (sonarWavePhase + dt * 0.9f) % 1f
                         }
+
+                        val targetAngle = current.servoAngle.toFloat()
+                        displayedServoAngle += (targetAngle - displayedServoAngle) * (dt * 10f).coerceAtMost(1f)
                     }
                     lastTime = frameTime
                 }
@@ -214,7 +226,7 @@ fun Robot3DViewport(
         clipRect(left = 0f, top = 0f, right = width, bottom = height) {
             // 1. 3D Model Geometrisini İnşa Et (Pitch & Yaw duyarlı fiziksel katmanlama ve örtme)
             val polygons = Robot3DModelBuilder.buildRobotModel(
-                telemetry = telemetry,
+                telemetry = renderTelemetry,
                 leftWheelPhase = leftWheelAngle,
                 rightWheelPhase = rightWheelAngle,
                 sonarWavePhase = sonarWavePhase,

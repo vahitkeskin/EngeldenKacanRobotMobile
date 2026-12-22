@@ -185,7 +185,7 @@ fun DashboardScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(185.dp),
+                    .height(228.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 RadarView(

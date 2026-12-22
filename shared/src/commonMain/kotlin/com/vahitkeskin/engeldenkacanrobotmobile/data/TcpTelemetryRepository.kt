@@ -132,18 +132,26 @@ class TcpTelemetryRepository : ITelemetryRepository {
         val (host, port) = parseTarget(target)
         addLog("[Wi-Fi] $host:$port adresine bağlanılıyor...")
         scope.launch {
-            try {
-                client.connect(host, port, 4000)
-                _isConnected.value = true
-                addLog("[Wi-Fi] ESP32 köprüsüne bağlandı.")
-                sendRaw("WIFI:GET")
-                startReader()
-            } catch (e: Exception) {
-                _isConnected.value = false
-                _telemetry.value = RobotTelemetry.noSignal()
-                addLog("[Wi-Fi] Bağlantı kurulamadı: ${e.message}")
-                scheduleReconnect(2000)
+            val hosts = (listOf(host) + FALLBACK_HOSTS).distinct()
+            var lastError: Exception? = null
+            for (candidate in hosts) {
+                try {
+                    client.connect(candidate, port, 2500)
+                    lastTarget = "$candidate:$port"
+                    _isConnected.value = true
+                    addLog("[Wi-Fi] ESP32 köprüsüne bağlandı: $candidate:$port")
+                    sendRaw("WIFI:GET")
+                    startReader()
+                    return@launch
+                } catch (e: Exception) {
+                    lastError = e
+                    client.close()
+                }
             }
+            _isConnected.value = false
+            _telemetry.value = RobotTelemetry.noSignal()
+            addLog("[Wi-Fi] Bağlantı kurulamadı: ${lastError?.message}")
+            scheduleReconnect(2000)
         }
     }
 
@@ -279,6 +287,7 @@ class TcpTelemetryRepository : ITelemetryRepository {
     companion object {
         const val DEFAULT_TARGET = "192.168.1.101:8080"
         const val AP_TARGET = "192.168.4.1:8080"
+        val FALLBACK_HOSTS = listOf("192.168.1.101", "192.168.1.102")
 
         fun parseTarget(target: String): Pair<String, Int> {
             val clean = target.trim().removePrefix("tcp://")

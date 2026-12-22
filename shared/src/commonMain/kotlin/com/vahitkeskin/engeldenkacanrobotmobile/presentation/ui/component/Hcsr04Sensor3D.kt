@@ -191,13 +191,15 @@ object Hcsr04Sensor3D {
         angleRad: Float,
         sonarWavePhase: Float
     ) {
-        val beamLength = (distanceCm * 2.4f).coerceIn(30f, 220f)
-        val spreadRadius = beamLength * 0.32f
+        val hit = distanceCm in 2..399
+        val beamLength = if (hit) (distanceCm * 5.2f).coerceIn(42f, 260f) else 260f
+        val spreadRadius = beamLength * 0.34f
 
         val beamColor = when {
-            distanceCm <= 15 -> EKRobotColor.Status.Danger // TEHLİKE / KIRMIZI
-            distanceCm <= 30 -> EKRobotColor.Status.Warning // UYARI / SARI
-            else -> EKRobotColor.Status.Success             // GÜVENLİ / YEŞİL
+            !hit -> EKRobotColor.Status.Success
+            distanceCm <= 15 -> EKRobotColor.Status.Danger
+            distanceCm <= 30 -> EKRobotColor.Status.Warning
+            else -> EKRobotColor.Status.Success
         }
 
         val apexRaw = headCenter
@@ -215,31 +217,95 @@ object Hcsr04Sensor3D {
         }
 
         val apexTransformed = pivot + (apexRaw - pivot).rotateY(angleRad)
+        val tipTransformed = pivot + (Vector3D(headCenter.x, headCenter.y, targetZRaw) - pivot).rotateY(angleRad)
+        polygons.add(
+            Polygon3D(
+                vertices = listOf(apexTransformed, tipTransformed),
+                color = beamColor.copy(alpha = 0.95f),
+                strokeColor = beamColor,
+                strokeWidth = 3.2f,
+                isDoubleSided = true,
+                renderLayer = 2
+            )
+        )
 
-        // 3D Volumetrik Koni Yüzeyleri (Şeffaf)
         for (i in 0 until coneSegments) {
             val next = (i + 1) % coneSegments
             polygons.add(
                 Polygon3D(
                     vertices = listOf(apexTransformed, basePts[i], basePts[next]),
-                    color = beamColor.copy(alpha = 0.22f),
+                    color = beamColor.copy(alpha = 0.28f),
                     isDoubleSided = true,
                     renderLayer = 2
                 )
             )
         }
 
-        // Hedef Düzlem Halkası
         polygons.add(
             Polygon3D(
                 vertices = basePts,
-                color = beamColor.copy(alpha = 0.35f),
+                color = beamColor.copy(alpha = if (hit) 0.42f else 0.16f),
                 strokeColor = beamColor,
                 strokeWidth = 1.5f,
                 isDoubleSided = true,
                 renderLayer = 2
             )
         )
+
+        val waveCount = 3
+        for (wave in 0 until waveCount) {
+            val t = (sonarWavePhase + wave / waveCount.toFloat()) % 1f
+            val waveZ = headCenter.z - beamLength * t
+            val waveRadius = (spreadRadius * t).coerceAtLeast(2.2f)
+            val waveAlpha = (1f - t) * 0.85f
+            val ringPts = ArrayList<Vector3D>(coneSegments)
+            for (i in 0 until coneSegments) {
+                val a = i * (2f * PI.toFloat() / coneSegments)
+                val rawPt = Vector3D(
+                    headCenter.x + waveRadius * cos(a),
+                    headCenter.y + waveRadius * sin(a),
+                    waveZ
+                )
+                ringPts.add(pivot + (rawPt - pivot).rotateY(angleRad))
+            }
+            for (i in 0 until coneSegments) {
+                val next = (i + 1) % coneSegments
+                polygons.add(
+                    Polygon3D(
+                        vertices = listOf(ringPts[i], ringPts[next]),
+                        color = beamColor.copy(alpha = waveAlpha),
+                        strokeColor = beamColor.copy(alpha = waveAlpha),
+                        strokeWidth = 3.4f,
+                        isDoubleSided = true,
+                        renderLayer = 2
+                    )
+                )
+            }
+        }
+
+        if (hit) {
+            val obstacleRadius = (spreadRadius * 0.55f).coerceIn(10f, 28f)
+            val obstaclePts = ArrayList<Vector3D>(coneSegments)
+            for (i in 0 until coneSegments) {
+                val a = i * (2f * PI.toFloat() / coneSegments)
+                val rawPt = Vector3D(
+                    headCenter.x + obstacleRadius * cos(a),
+                    headCenter.y + obstacleRadius * sin(a),
+                    targetZRaw - 1.2f
+                )
+                obstaclePts.add(pivot + (rawPt - pivot).rotateY(angleRad))
+            }
+            polygons.add(
+                Polygon3D(
+                    vertices = obstaclePts,
+                    color = beamColor.copy(alpha = 0.72f),
+                    strokeColor = Color.White.copy(alpha = 0.9f),
+                    strokeWidth = 2.2f,
+                    isDoubleSided = true,
+                    renderLayer = 2
+                )
+            )
+        }
     }
 
     fun buildStandalone(
