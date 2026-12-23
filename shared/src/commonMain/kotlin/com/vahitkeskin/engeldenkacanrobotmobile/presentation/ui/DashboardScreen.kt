@@ -405,3 +405,14 @@ private fun DashboardScreenPreview() {
         languageMode = LanguageMode.TR
     )
 }
+
+@Preview(name = "Radar Landscape", widthDp = 850, heightDp = 384)
+@Composable
+private fun DashboardScreenLandscapeRadarPreview() {
+    DashboardScreen(
+        repository = remember { MockTelemetryRepository() },
+        themeMode = ThemeMode.DARK,
+        languageMode = LanguageMode.TR,
+        radarFullscreen = true
+    )
+}
