@@ -30,6 +30,8 @@ object Strings {
     val connect: String get() = if (isTurkish()) "Bağlan" else "Connect"
     val disconnect: String get() = if (isTurkish()) "Kes" else "Disconnect"
     val radarTitle: String get() = if (isTurkish()) "Radar" else "Radar"
+    val radarExpand: String get() = if (isTurkish()) "Radarı yan ekrana al" else "Open radar landscape"
+    val radarCollapse: String get() = if (isTurkish()) "Radarı eski konumuna al" else "Restore radar position"
     val servoTitle: String get() = if (isTurkish()) "Servo" else "Servo"
     val sensorTitle: String get() = if (isTurkish()) "Mesafe" else "Distance"
     val homeSubtitle: String get() = if (isTurkish()) "Canlı telemetri" else "Live telemetry"

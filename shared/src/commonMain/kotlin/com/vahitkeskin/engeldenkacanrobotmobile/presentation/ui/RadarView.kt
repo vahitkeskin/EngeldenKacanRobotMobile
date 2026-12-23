@@ -4,7 +4,9 @@ import com.vahitkeskin.engeldenkacanrobotmobile.theme.EKRobotColor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +51,13 @@ private const val PHOSPHOR_MS = 8000L
 fun RadarView(
     telemetry: RobotTelemetry,
     colors: AppColors,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    square: Boolean = true,
+    fullscreen: Boolean = false,
+    showExpandButton: Boolean = false,
+    showCollapseButton: Boolean = false,
+    onExpand: () -> Unit = {},
+    onCollapse: () -> Unit = {}
 ) {
     val scanDistances = remember { FloatArray(RADAR_BINS) { -1f } }
     val scanTimes = remember { LongArray(RADAR_BINS) }
@@ -104,13 +112,15 @@ fun RadarView(
         }
     }
 
+    val shape = RoundedCornerShape(if (fullscreen) 0.dp else 22.dp)
     Box(
         modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(22.dp))
+            .then(if (square) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.fillMaxSize())
+            .clip(shape)
             .background(colors.radarBg)
-            .border(1.dp, colors.border, RoundedCornerShape(22.dp))
+            .then(
+                if (fullscreen) Modifier else Modifier.border(1.dp, colors.border, shape)
+            )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val inset = 3.dp.toPx()
@@ -292,15 +302,23 @@ fun RadarView(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            if (showCollapseButton) {
+                RadarModeButton(
+                    expand = false,
+                    colors = colors,
+                    onClick = onCollapse
+                )
+            }
             Text(
                 text = Strings.radarTitle,
                 color = colors.textPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
             )
             if (telemetry.hasSignal) {
                 if (telemetry.frontDistance in 1..399) {
@@ -320,6 +338,13 @@ fun RadarView(
                     )
                 }
             }
+            if (showExpandButton) {
+                RadarModeButton(
+                    expand = true,
+                    colors = colors,
+                    onClick = onExpand
+                )
+            }
         }
 
         if (!telemetry.hasSignal) {
@@ -332,6 +357,49 @@ fun RadarView(
                     .align(Alignment.BottomStart)
                     .padding(start = 14.dp, bottom = 12.dp)
             )
+        }
+    }
+}
+
+@Composable
+private fun RadarModeButton(
+    expand: Boolean,
+    colors: AppColors,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(colors.bgSecondary.copy(alpha = 0.88f))
+            .border(1.dp, colors.border, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(16.dp)) {
+            val stroke = 2.1f
+            val arm = size.minDimension * 0.34f
+            val inset = 1.2f
+            val color = colors.textPrimary
+            if (expand) {
+                drawLine(color, Offset(inset, inset + arm), Offset(inset, inset), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(inset, inset), Offset(inset + arm, inset), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(size.width - inset - arm, inset), Offset(size.width - inset, inset), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(size.width - inset, inset), Offset(size.width - inset, inset + arm), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(inset, size.height - inset - arm), Offset(inset, size.height - inset), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(inset, size.height - inset), Offset(inset + arm, size.height - inset), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(size.width - inset - arm, size.height - inset), Offset(size.width - inset, size.height - inset), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(size.width - inset, size.height - inset), Offset(size.width - inset, size.height - inset - arm), strokeWidth = stroke, cap = StrokeCap.Round)
+            } else {
+                drawLine(color, Offset(inset, inset), Offset(inset + arm, inset), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(inset, inset), Offset(inset, inset + arm), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(size.width - inset, inset), Offset(size.width - inset - arm, inset), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(size.width - inset, inset), Offset(size.width - inset, inset + arm), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(inset, size.height - inset), Offset(inset + arm, size.height - inset), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(inset, size.height - inset), Offset(inset, size.height - inset - arm), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(size.width - inset, size.height - inset), Offset(size.width - inset - arm, size.height - inset), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(size.width - inset, size.height - inset), Offset(size.width - inset, size.height - inset - arm), strokeWidth = stroke, cap = StrokeCap.Round)
+            }
         }
     }
 }

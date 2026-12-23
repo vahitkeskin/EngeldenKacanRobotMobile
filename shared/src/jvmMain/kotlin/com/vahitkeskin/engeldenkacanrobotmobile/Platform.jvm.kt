@@ -15,6 +15,17 @@ actual fun SetSystemBarsTheme(isDark: Boolean) {
     // Masaüstü işletim sistemlerinde telefon statusbar'ı bulunmaz
 }
 
+@Composable
+actual fun rememberDeviceHold(): DeviceHold = DeviceHold.PORTRAIT
+
+@Composable
+actual fun SetSystemBarsVisible(visible: Boolean) {
+}
+
+@Composable
+actual fun ApplyTelemetryOrientation(landscape: Boolean) {
+}
+
 actual fun requestConnectedWifiAccess() {
     // Desktop has no phone Wi-Fi permission prompt.
 }

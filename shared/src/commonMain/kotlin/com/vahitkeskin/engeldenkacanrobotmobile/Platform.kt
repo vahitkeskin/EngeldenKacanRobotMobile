@@ -11,6 +11,23 @@ expect fun getPlatform(): Platform
 @Composable
 expect fun SetSystemBarsTheme(isDark: Boolean)
 
+enum class DeviceHold {
+    PORTRAIT,
+    LANDSCAPE,
+    REVERSE_LANDSCAPE;
+
+    val isLandscape: Boolean get() = this != PORTRAIT
+}
+
+@Composable
+expect fun rememberDeviceHold(): DeviceHold
+
+@Composable
+expect fun SetSystemBarsVisible(visible: Boolean)
+
+@Composable
+expect fun ApplyTelemetryOrientation(landscape: Boolean)
+
 data class RealNetworkInfo(
     val isConnected: Boolean = false,
     val ipAddress: String = "--",

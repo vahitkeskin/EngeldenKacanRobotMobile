@@ -31,6 +31,17 @@ actual fun SetSystemBarsTheme(isDark: Boolean) {
     }
 }
 
+@Composable
+actual fun rememberDeviceHold(): DeviceHold = DeviceHold.PORTRAIT
+
+@Composable
+actual fun SetSystemBarsVisible(visible: Boolean) {
+}
+
+@Composable
+actual fun ApplyTelemetryOrientation(landscape: Boolean) {
+}
+
 private val iosLocationManager = CLLocationManager()
 private var cachedIosSsid: String? = null
 

@@ -3,16 +3,28 @@ package com.vahitkeskin.engeldenkacanrobotmobile
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.view.OrientationEventListener
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowInsetsController
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.Inet4Address
@@ -33,7 +45,7 @@ actual fun SetSystemBarsTheme(isDark: Boolean) {
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val activity = view.context as? Activity ?: return@SideEffect
+            val activity = view.context.findActivity() ?: return@SideEffect
             val window = activity.window ?: return@SideEffect
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val controller = window.insetsController ?: return@SideEffect
@@ -43,15 +55,28 @@ actual fun SetSystemBarsTheme(isDark: Boolean) {
                 } else {
                     controller.setSystemBarsAppearance(mask, mask)
                 }
+                if (AndroidSystemBarsState.immersive) {
+                    controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                }
             } else {
                 @Suppress("DEPRECATION")
                 val decor = window.decorView
                 @Suppress("DEPRECATION")
-                decor.systemUiVisibility = if (isDark) {
+                var flags = if (isDark) {
                     decor.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
                 } else {
                     decor.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
                 }
+                if (AndroidSystemBarsState.immersive) {
+                    flags = flags or
+                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                        View.SYSTEM_UI_FLAG_FULLSCREEN or
+                        View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                        View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                        View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                        View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                }
+                decor.systemUiVisibility = flags
             }
         }
     }
@@ -202,6 +227,125 @@ private fun prefixToSubnet(prefix: Int): String {
 }
 
 private fun uiPrefs() = AndroidContextHolder.context?.getSharedPreferences("ekrobot_ui", Context.MODE_PRIVATE)
+
+private object AndroidSystemBarsState {
+    var immersive: Boolean = false
+}
+
+private fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
+}
+
+private fun holdFromOrientation(degrees: Int, previous: DeviceHold): DeviceHold {
+    if (degrees == OrientationEventListener.ORIENTATION_UNKNOWN) return previous
+    val landscape = degrees in 55..125
+    val reverseLandscape = degrees in 235..305
+    val portrait = degrees <= 35 || degrees >= 325 || degrees in 145..215
+    return when {
+        landscape -> DeviceHold.LANDSCAPE
+        reverseLandscape -> DeviceHold.REVERSE_LANDSCAPE
+        portrait -> DeviceHold.PORTRAIT
+        else -> previous
+    }
+}
+
+@Composable
+actual fun rememberDeviceHold(): DeviceHold {
+    val view = LocalView.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var hold by remember { mutableStateOf(DeviceHold.PORTRAIT) }
+    val holdRef = remember { arrayOf(DeviceHold.PORTRAIT) }
+
+    DisposableEffect(view, lifecycleOwner) {
+        val activity = view.context.findActivity()
+        if (activity == null) {
+            return@DisposableEffect onDispose { }
+        }
+        val listener = object : OrientationEventListener(activity) {
+            override fun onOrientationChanged(orientation: Int) {
+                val next = holdFromOrientation(orientation, holdRef[0])
+                holdRef[0] = next
+                hold = next
+            }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> if (listener.canDetectOrientation()) listener.enable()
+                Lifecycle.Event.ON_PAUSE -> listener.disable()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+            listener.canDetectOrientation()
+        ) {
+            listener.enable()
+        }
+        onDispose {
+            listener.disable()
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+    return hold
+}
+
+@Composable
+actual fun SetSystemBarsVisible(visible: Boolean) {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            AndroidSystemBarsState.immersive = !visible
+            val activity = view.context.findActivity() ?: return@SideEffect
+            val window = activity.window ?: return@SideEffect
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val controller = window.insetsController ?: return@SideEffect
+                val bars = WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()
+                if (visible) {
+                    controller.show(bars)
+                } else {
+                    controller.hide(bars)
+                    controller.systemBarsBehavior =
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = if (visible) {
+                    View.SYSTEM_UI_FLAG_VISIBLE
+                } else {
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                        View.SYSTEM_UI_FLAG_FULLSCREEN or
+                        View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                        View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                        View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                        View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                }
+            }
+        }
+    }
+}
+
+@Composable
+actual fun ApplyTelemetryOrientation(landscape: Boolean) {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val activity = view.context.findActivity() ?: return@SideEffect
+            val target = if (landscape) {
+                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+            if (activity.requestedOrientation != target) {
+                activity.requestedOrientation = target
+            }
+        }
+    }
+}
 
 actual fun loadSavedThemeMode(): String = uiPrefs()?.getString("theme", "SYSTEM") ?: "SYSTEM"
 

@@ -1,11 +1,14 @@
 package com.vahitkeskin.engeldenkacanrobotmobile
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -93,6 +96,15 @@ fun App() {
 
     // Başlangıç Teşhis ve Donanım Yükleme Ekranı (Splash Screen)
     var showSplash by remember { mutableStateOf(true) }
+    var manualRadarFullscreen by remember { mutableStateOf(false) }
+    LaunchedEffect(pagerState.currentPage) {
+        if (pagerState.currentPage != 0) {
+            manualRadarFullscreen = false
+        }
+    }
+    val radarFullscreen = !showSplash && pagerState.currentPage == 0 && manualRadarFullscreen
+    ApplyTelemetryOrientation(landscape = radarFullscreen)
+    SetSystemBarsVisible(visible = !radarFullscreen)
 
     // Sayfa geçiş fonksiyonu (Kullanıcı İsteği: Yan yana veya kaydırmada animasyonlu, 1'den fazla sekme atlamasında direkt geçiş)
     val navigateToTab: (Int) -> Unit = { targetIndex ->
@@ -138,7 +150,11 @@ fun App() {
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize().clipToBounds(),
-                        userScrollEnabled = if (pagerState.currentPage == 2) !is3dActive else true
+                        userScrollEnabled = when {
+                            radarFullscreen -> false
+                            pagerState.currentPage == 2 -> !is3dActive
+                            else -> true
+                        }
                     ) { page ->
                         Box(
                             modifier = Modifier
@@ -149,7 +165,10 @@ fun App() {
                                 0 -> DashboardScreen(
                                     repository = repository,
                                     themeMode = themeMode,
-                                    languageMode = languageMode
+                                    languageMode = languageMode,
+                                    radarFullscreen = radarFullscreen,
+                                    onRadarExpand = { manualRadarFullscreen = true },
+                                    onRadarCollapse = { manualRadarFullscreen = false }
                                 )
                                 1 -> RobotControllerScreen(
                                     repository = repository,
@@ -183,19 +202,29 @@ fun App() {
                     }
 
                     // 2. BOTTOM NAVIGATION VIEW (BNV)
-                    Box(
+                    AnimatedVisibility(
+                        visible = !radarFullscreen,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .navigationBarsPadding() // Sistemin alt gezinme çubuğunun kesinlikle üstünde durur
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .fillMaxWidth(),
+                        enter = fadeIn(tween(420, easing = FastOutSlowInEasing)) +
+                            slideInVertically(tween(420, easing = FastOutSlowInEasing)) { it / 2 },
+                        exit = fadeOut(tween(360, easing = FastOutSlowInEasing)) +
+                            slideOutVertically(tween(360, easing = FastOutSlowInEasing)) { it / 2 }
                     ) {
-                        BottomNavigationBar(
-                            selectedTab = pagerState.currentPage,
-                            languageMode = languageMode,
-                            onTabSelected = navigateToTab,
-                            colors = colors
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding() // Sistemin alt gezinme çubuğunun kesinlikle üstünde durur
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            BottomNavigationBar(
+                                selectedTab = pagerState.currentPage,
+                                languageMode = languageMode,
+                                onTabSelected = navigateToTab,
+                                colors = colors
+                            )
+                        }
                     }
                 }
             }

@@ -1,28 +1,45 @@
 package com.vahitkeskin.engeldenkacanrobotmobile.presentation.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import com.vahitkeskin.engeldenkacanrobotmobile.SetSystemBarsTheme
 import com.vahitkeskin.engeldenkacanrobotmobile.data.MockTelemetryRepository
 import com.vahitkeskin.engeldenkacanrobotmobile.data.TcpTelemetryRepository
@@ -40,7 +57,10 @@ import androidx.compose.ui.tooling.preview.Preview
 fun DashboardScreen(
     repository: ITelemetryRepository = remember { MockTelemetryRepository() },
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    languageMode: LanguageMode = LanguageMode.SYSTEM
+    languageMode: LanguageMode = LanguageMode.SYSTEM,
+    radarFullscreen: Boolean = false,
+    onRadarExpand: () -> Unit = {},
+    onRadarCollapse: () -> Unit = {}
 ) {
     val systemInDark = isSystemInDarkTheme()
     val isDark = when (themeMode) {
@@ -56,100 +76,166 @@ fun DashboardScreen(
     val telemetry by repository.telemetry.collectAsState()
     val isConnected by repository.isConnected.collectAsState()
     val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    val fullscreenProgress by animateFloatAsState(
+        targetValue = if (radarFullscreen) 1f else 0f,
+        animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+        label = "RadarFullscreenProgress"
+    )
+    var radarSlotX by remember { mutableFloatStateOf(0f) }
+    var radarSlotY by remember { mutableFloatStateOf(0f) }
+    var radarSlotW by remember { mutableFloatStateOf(0f) }
+    var radarSlotH by remember { mutableFloatStateOf(0f) }
+    var overlayRootX by remember { mutableFloatStateOf(0f) }
+    var overlayRootY by remember { mutableFloatStateOf(0f) }
 
     GlassBackground(colors = colors, isDark = isDark) {
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .verticalScroll(scrollState)
-                .padding(horizontal = 18.dp)
-                .padding(top = 10.dp, bottom = OverlayActionClearance),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            GlassTopBar(
-                title = Strings.appTitle,
-                subtitle = Strings.homeSubtitle,
-                colors = colors,
-                isDark = isDark,
-                trailing = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        HeaderBatteryPill(
-                            batteryPercentage = telemetry.batteryPercentage,
-                            isCharging = telemetry.isCharging,
-                            colors = colors,
-                            batteryValid = telemetry.batteryValid,
-                            isUsbPowered = telemetry.isUsbPowered
-                        )
-                        HeaderStatusBadge(
-                            telemetryHasSignal = telemetry.hasSignal,
-                            robotState = telemetry.state,
-                            colors = colors
-                        )
-                    }
+                .onGloballyPositioned { coords ->
+                    val root = coords.positionInRoot()
+                    overlayRootX = root.x
+                    overlayRootY = root.y
                 }
-            )
+        ) {
+            val parentW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+            val parentH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+            val portraitChromeAlpha = (1f - fullscreenProgress).coerceIn(0f, 1f)
+            val radarX = lerp(radarSlotX - overlayRootX, 0f, fullscreenProgress)
+            val radarY = lerp(radarSlotY - overlayRootY, 0f, fullscreenProgress)
+            val radarW = lerp(radarSlotW.takeIf { it > 1f } ?: parentW, parentW, fullscreenProgress)
+            val radarH = lerp(radarSlotH.takeIf { it > 1f } ?: parentW, parentH, fullscreenProgress)
+            val radarCorner = lerp(22f, 0f, fullscreenProgress)
 
-            ConnectionStrip(
-                telemetry = telemetry,
-                isConnected = isConnected,
-                colors = colors,
-                isDark = isDark,
-                onConnect = { repository.connect(TcpTelemetryRepository.DEFAULT_TARGET) },
-                onDisconnect = { repository.disconnect() }
-            )
-
-            BatteryStatusCard(
-                telemetry = telemetry,
-                colors = colors
-            )
-
-            DistanceHero(telemetry = telemetry, colors = colors, isDark = isDark)
-
-            RadarView(
-                telemetry = telemetry,
-                colors = colors,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(146.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 18.dp)
+                    .padding(top = 10.dp, bottom = OverlayActionClearance)
+                    .alpha(portraitChromeAlpha),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                ServoGaugeView(
-                    telemetry = telemetry,
-                    colors = colors,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                )
-                SideDistanceCard(
-                    telemetry = telemetry,
+                GlassTopBar(
+                    title = Strings.appTitle,
+                    subtitle = Strings.homeSubtitle,
                     colors = colors,
                     isDark = isDark,
+                    trailing = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            HeaderBatteryPill(
+                                batteryPercentage = telemetry.batteryPercentage,
+                                isCharging = telemetry.isCharging,
+                                colors = colors,
+                                batteryValid = telemetry.batteryValid,
+                                isUsbPowered = telemetry.isUsbPowered
+                            )
+                            HeaderStatusBadge(
+                                telemetryHasSignal = telemetry.hasSignal,
+                                robotState = telemetry.state,
+                                colors = colors
+                            )
+                        }
+                    }
+                )
+
+                ConnectionStrip(
+                    telemetry = telemetry,
+                    isConnected = isConnected,
+                    colors = colors,
+                    isDark = isDark,
+                    onConnect = { repository.connect(TcpTelemetryRepository.DEFAULT_TARGET) },
+                    onDisconnect = { repository.disconnect() }
+                )
+
+                BatteryStatusCard(
+                    telemetry = telemetry,
+                    colors = colors
+                )
+
+                DistanceHero(telemetry = telemetry, colors = colors, isDark = isDark)
+
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .onGloballyPositioned { coords ->
+                            val root = coords.positionInRoot()
+                            radarSlotX = root.x
+                            radarSlotY = root.y
+                            radarSlotW = coords.size.width.toFloat()
+                            radarSlotH = coords.size.height.toFloat()
+                        }
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(146.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    ServoGaugeView(
+                        telemetry = telemetry,
+                        colors = colors,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    )
+                    SideDistanceCard(
+                        telemetry = telemetry,
+                        colors = colors,
+                        isDark = isDark,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    )
+                }
+            }
+
+            if (radarSlotW > 1f || radarFullscreen || fullscreenProgress > 0f) {
+                RadarView(
+                    telemetry = telemetry,
+                    colors = colors,
+                    square = false,
+                    fullscreen = fullscreenProgress > 0.98f,
+                    showExpandButton = fullscreenProgress < 0.2f,
+                    showCollapseButton = fullscreenProgress > 0.8f,
+                    onExpand = onRadarExpand,
+                    onCollapse = onRadarCollapse,
+                    modifier = Modifier
+                        .offset { IntOffset(radarX.roundToInt(), radarY.roundToInt()) }
+                        .size(
+                            width = with(density) { radarW.toDp() },
+                            height = with(density) { radarH.toDp() }
+                        )
+                        .clip(RoundedCornerShape(radarCorner.dp))
+                )
+            }
+
+            if (portraitChromeAlpha > 0.02f) {
+                DriveActionBar(
+                    isConnected = isConnected || telemetry.hasSignal,
+                    colors = colors,
+                    isDark = isDark,
+                    onStart = { repository.startAutonomous() },
+                    onStop = { repository.emergencyStop() },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 18.dp)
+                        .padding(bottom = OverlayNavClearance)
+                        .alpha(portraitChromeAlpha)
                 )
             }
         }
-
-        DriveActionBar(
-            isConnected = isConnected || telemetry.hasSignal,
-            colors = colors,
-            isDark = isDark,
-            onStart = { repository.startAutonomous() },
-            onStop = { repository.emergencyStop() },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 18.dp)
-                .padding(bottom = OverlayNavClearance)
-        )
     }
+}
+
+private fun lerp(start: Float, stop: Float, fraction: Float): Float {
+    return start + (stop - start) * fraction
 }
 
 @Composable
