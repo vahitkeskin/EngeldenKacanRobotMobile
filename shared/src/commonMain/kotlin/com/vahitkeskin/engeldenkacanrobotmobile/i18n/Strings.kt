@@ -32,6 +32,8 @@ object Strings {
     val radarTitle: String get() = if (isTurkish()) "Radar" else "Radar"
     val radarExpand: String get() = if (isTurkish()) "Radarı yan ekrana al" else "Open radar landscape"
     val radarCollapse: String get() = if (isTurkish()) "Radarı eski konumuna al" else "Restore radar position"
+    val robot3dExpand: String get() = if (isTurkish()) "3D görünümü yan ekrana al" else "Open 3D landscape"
+    val robot3dCollapse: String get() = if (isTurkish()) "3D görünümü eski konumuna al" else "Restore 3D position"
     val servoTitle: String get() = if (isTurkish()) "Servo" else "Servo"
     val sensorTitle: String get() = if (isTurkish()) "Mesafe" else "Distance"
     val homeSubtitle: String get() = if (isTurkish()) "Canlı telemetri" else "Live telemetry"

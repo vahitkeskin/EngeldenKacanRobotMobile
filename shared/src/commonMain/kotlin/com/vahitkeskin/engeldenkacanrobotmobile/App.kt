@@ -97,16 +97,23 @@ fun App() {
     // Başlangıç Teşhis ve Donanım Yükleme Ekranı (Splash Screen)
     var showSplash by remember { mutableStateOf(true) }
     var manualRadarFullscreen by remember { mutableStateOf(false) }
+    var manualRobot3dFullscreen by remember { mutableStateOf(false) }
     LaunchedEffect(pagerState.currentPage) {
         if (pagerState.currentPage != 0) {
             manualRadarFullscreen = false
         }
+        if (pagerState.currentPage != 2) {
+            manualRobot3dFullscreen = false
+        }
     }
     val radarFullscreen = !showSplash && pagerState.currentPage == 0 && manualRadarFullscreen
-    ApplyTelemetryOrientation(landscape = radarFullscreen)
-    SetSystemBarsVisible(visible = !radarFullscreen)
-    HandleSystemBack(enabled = radarFullscreen) {
+    val robot3dFullscreen = !showSplash && pagerState.currentPage == 2 && manualRobot3dFullscreen
+    val immersiveLandscape = radarFullscreen || robot3dFullscreen
+    ApplyTelemetryOrientation(landscape = immersiveLandscape)
+    SetSystemBarsVisible(visible = !immersiveLandscape)
+    HandleSystemBack(enabled = immersiveLandscape) {
         manualRadarFullscreen = false
+        manualRobot3dFullscreen = false
     }
 
     // Sayfa geçiş fonksiyonu (Kullanıcı İsteği: Yan yana veya kaydırmada animasyonlu, 1'den fazla sekme atlamasında direkt geçiş)
@@ -154,7 +161,7 @@ fun App() {
                         state = pagerState,
                         modifier = Modifier.fillMaxSize().clipToBounds(),
                         userScrollEnabled = when {
-                            radarFullscreen -> false
+                            immersiveLandscape -> false
                             pagerState.currentPage == 2 -> !is3dActive
                             else -> true
                         }
@@ -185,7 +192,10 @@ fun App() {
                                     onToggle3dActive = { is3dActive = !is3dActive },
                                     onNavigateToTelemetry = { navigateToTab(0) },
                                     themeMode = themeMode,
-                                    languageMode = languageMode
+                                    languageMode = languageMode,
+                                    robot3dFullscreen = robot3dFullscreen,
+                                    onRobot3dExpand = { manualRobot3dFullscreen = true },
+                                    onRobot3dCollapse = { manualRobot3dFullscreen = false }
                                 )
                                 3 -> SettingsScreen(
                                     repository = repository,
@@ -206,7 +216,7 @@ fun App() {
 
                     // 2. BOTTOM NAVIGATION VIEW (BNV)
                     AnimatedVisibility(
-                        visible = !radarFullscreen,
+                        visible = !immersiveLandscape,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth(),

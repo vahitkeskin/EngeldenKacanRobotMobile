@@ -3,18 +3,22 @@ package com.vahitkeskin.engeldenkacanrobotmobile.presentation.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -55,7 +59,10 @@ fun Robot3DScreen(
     onToggle3dActive: () -> Unit = {},
     onNavigateToTelemetry: () -> Unit = {},
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    languageMode: LanguageMode = LanguageMode.SYSTEM
+    languageMode: LanguageMode = LanguageMode.SYSTEM,
+    robot3dFullscreen: Boolean = false,
+    onRobot3dExpand: () -> Unit = {},
+    onRobot3dCollapse: () -> Unit = {}
 ) {
     val systemInDark = isSystemInDarkTheme()
     val isDark = when (themeMode) {
@@ -70,6 +77,13 @@ fun Robot3DScreen(
 
     val telemetry by repository.telemetry.collectAsState()
     val isConnected by repository.isConnected.collectAsState()
+    val fullscreenProgress by animateFloatAsState(
+        targetValue = if (robot3dFullscreen) 1f else 0f,
+        animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+        label = "Robot3dFullscreenProgress"
+    )
+    val portraitChromeAlpha = (1f - fullscreenProgress).coerceIn(0f, 1f)
+    val landscapeChromeAlpha = fullscreenProgress.coerceIn(0f, 1f)
 
     // 3D Kamera Durumu
     val camera = remember { Camera3D() }
@@ -282,19 +296,46 @@ fun Robot3DScreen(
         )
 
         // 2. ÜST YÜZEN BİLGİ VE KAMERA KONTROL KARTI
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            // Başlık & FSM Rozeti
-            FloatingHeader(telemetry, colors, onNavigateToTelemetry)
+        if (portraitChromeAlpha > 0.02f) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .alpha(portraitChromeAlpha),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                // Başlık & FSM Rozeti
+                FloatingHeader(
+                    telemetry = telemetry,
+                    colors = colors,
+                    onNavigateToTelemetry = onNavigateToTelemetry,
+                    showExpandButton = fullscreenProgress < 0.2f,
+                    onExpand = onRobot3dExpand
+                )
 
-            // Kamera & Hızlı Bakış Çubuğu (Yenilenmiş Yüksek Ergonomi & UX)
-            FloatingCameraBar(
+                // Kamera & Hızlı Bakış Çubuğu (Yenilenmiş Yüksek Ergonomi & UX)
+                FloatingCameraBar(
+                    is3dActive = is3dActive,
+                    onToggle3dActive = onToggle3dActive,
+                    onReset = { animateCameraTo(-35f, 32f, 2.0f, 0f, Camera3D.DEFAULT_PAN_Y) },
+                    onTopView = { animateCameraTo(0f, 85f, 2.0f, 0f, Camera3D.DEFAULT_PAN_Y) },
+                    onBottomView = { animateCameraTo(180f, -70f, 2.1f, 0f, Camera3D.DEFAULT_PAN_Y) },
+                    onFrontView = { animateCameraTo(0f, 16f, 2.6f, 0f, Camera3D.DEFAULT_PAN_Y + 12f) },
+                    onRearView = { animateCameraTo(180f, 16f, 2.6f, 0f, Camera3D.DEFAULT_PAN_Y + 12f) },
+                    onRightView = { animateCameraTo(90f, 20f, 2.3f, 0f, Camera3D.DEFAULT_PAN_Y) },
+                    onLeftView = { animateCameraTo(-90f, 20f, 2.3f, 0f, Camera3D.DEFAULT_PAN_Y) },
+                    isTourPlaying = isTourPlaying,
+                    onPlayTour = { playTour() },
+                    onStopTour = { stopTour() },
+                    colors = colors
+                )
+            }
+        }
+
+        if (landscapeChromeAlpha > 0.02f) {
+            LandscapeCameraRail(
                 is3dActive = is3dActive,
                 onToggle3dActive = onToggle3dActive,
                 onReset = { animateCameraTo(-35f, 32f, 2.0f, 0f, Camera3D.DEFAULT_PAN_Y) },
@@ -307,7 +348,11 @@ fun Robot3DScreen(
                 isTourPlaying = isTourPlaying,
                 onPlayTour = { playTour() },
                 onStopTour = { stopTour() },
-                colors = colors
+                onCollapse = onRobot3dCollapse,
+                colors = colors,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .alpha(landscapeChromeAlpha)
             )
         }
 
@@ -317,8 +362,10 @@ fun Robot3DScreen(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = OverlayNavClearance)
-                .padding(horizontal = 12.dp),
+                .padding(bottom = if (landscapeChromeAlpha > 0.5f) 10.dp else OverlayNavClearance)
+                .padding(horizontal = 12.dp)
+                .padding(start = if (landscapeChromeAlpha > 0.5f) 156.dp else 0.dp)
+                .alpha(if (landscapeChromeAlpha > 0.5f) 1f else portraitChromeAlpha),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -368,13 +415,106 @@ fun Robot3DScreen(
 private fun FloatingHeader(
     telemetry: RobotTelemetry,
     colors: AppColors,
-    onNavigateToTelemetry: () -> Unit
+    onNavigateToTelemetry: () -> Unit,
+    showExpandButton: Boolean = false,
+    onExpand: () -> Unit = {}
 ) {
     Robot3DHeaderCard(
         telemetry = telemetry,
         colors = colors,
-        onNavigateToTelemetry = onNavigateToTelemetry
+        onNavigateToTelemetry = onNavigateToTelemetry,
+        showExpandButton = showExpandButton,
+        onExpand = onExpand
     )
+}
+
+@Composable
+private fun LandscapeCameraRail(
+    is3dActive: Boolean,
+    onToggle3dActive: () -> Unit,
+    onReset: () -> Unit,
+    onTopView: () -> Unit,
+    onBottomView: () -> Unit,
+    onFrontView: () -> Unit,
+    onRearView: () -> Unit,
+    onRightView: () -> Unit,
+    onLeftView: () -> Unit,
+    isTourPlaying: Boolean,
+    onPlayTour: () -> Unit,
+    onStopTour: () -> Unit,
+    onCollapse: () -> Unit,
+    colors: AppColors,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .width(148.dp)
+            .padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 6.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.bgSecondary.copy(alpha = 0.86f))
+            .border(1.dp, colors.border, RoundedCornerShape(18.dp))
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Robot3DModeButton(
+            expand = false,
+            colors = colors,
+            onClick = onCollapse
+        )
+        LandscapeActionButton(
+            text = if (is3dActive) "🔓 ${Strings.mode3dActive}" else "🔒 ${Strings.mode3dPassive}",
+            active = is3dActive,
+            activeColor = EKRobotColor.Status.Success,
+            colors = colors,
+            onClick = onToggle3dActive
+        )
+        LandscapeActionButton(
+            text = if (isTourPlaying) "⏸️ ${Strings.tourStop}" else "🎬 ${Strings.tourPlayInfinite}",
+            active = isTourPlaying,
+            activeColor = EKRobotColor.Status.Warning,
+            colors = colors,
+            onClick = { if (isTourPlaying) onStopTour() else onPlayTour() }
+        )
+        CameraPresetChip("🎯", Strings.viewStandard, colors, Modifier.fillMaxWidth(), onReset)
+        CameraPresetChip("🔝", Strings.viewTop, colors, Modifier.fillMaxWidth(), onTopView)
+        CameraPresetChip("🔽", Strings.viewBottom, colors, Modifier.fillMaxWidth(), onBottomView)
+        CameraPresetChip("🚘", Strings.viewFront, colors, Modifier.fillMaxWidth(), onFrontView)
+        CameraPresetChip("🚗", Strings.viewRear, colors, Modifier.fillMaxWidth(), onRearView)
+        CameraPresetChip("➡️", Strings.viewRight, colors, Modifier.fillMaxWidth(), onRightView)
+        CameraPresetChip("⬅️", Strings.viewLeft, colors, Modifier.fillMaxWidth(), onLeftView)
+    }
+}
+
+@Composable
+private fun LandscapeActionButton(
+    text: String,
+    active: Boolean,
+    activeColor: Color,
+    colors: AppColors,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(34.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (active) activeColor.copy(alpha = 0.22f) else colors.bgPrimary)
+            .border(1.dp, if (active) activeColor else colors.border, RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            color = if (active) activeColor else colors.textPrimary,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
 }
 
 @Composable
@@ -649,6 +789,18 @@ private fun Robot3DScreenPreview() {
         is3dActive = true,
         themeMode = ThemeMode.DARK,
         languageMode = LanguageMode.TR
+    )
+}
+
+@Preview(name = "Robot 3D Landscape", widthDp = 850, heightDp = 384)
+@Composable
+private fun Robot3DScreenLandscapePreview() {
+    Robot3DScreen(
+        repository = remember { MockTelemetryRepository() },
+        is3dActive = true,
+        themeMode = ThemeMode.DARK,
+        languageMode = LanguageMode.TR,
+        robot3dFullscreen = true
     )
 }
 
