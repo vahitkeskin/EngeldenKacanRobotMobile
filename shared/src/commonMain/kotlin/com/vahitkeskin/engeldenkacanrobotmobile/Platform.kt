@@ -8,6 +8,8 @@ interface Platform {
 
 expect fun getPlatform(): Platform
 
+expect fun platformLog(tag: String, message: String)
+
 @Composable
 expect fun SetSystemBarsTheme(isDark: Boolean)
 

@@ -100,3 +100,7 @@ actual fun isSystemLanguageTurkish(): Boolean {
     val preferred = platform.Foundation.NSLocale.preferredLanguages.firstOrNull() as? String ?: "en"
     return preferred.startsWith("tr", ignoreCase = true)
 }
+
+actual fun platformLog(tag: String, message: String) {
+    println("$tag: $message")
+}

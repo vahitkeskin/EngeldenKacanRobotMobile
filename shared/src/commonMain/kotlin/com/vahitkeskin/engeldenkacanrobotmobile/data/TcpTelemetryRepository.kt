@@ -3,6 +3,7 @@ package com.vahitkeskin.engeldenkacanrobotmobile.data
 import com.vahitkeskin.engeldenkacanrobotmobile.domain.model.RobotState
 import com.vahitkeskin.engeldenkacanrobotmobile.domain.model.RobotTelemetry
 import com.vahitkeskin.engeldenkacanrobotmobile.domain.repository.ITelemetryRepository
+import com.vahitkeskin.engeldenkacanrobotmobile.platformLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -182,6 +183,7 @@ class TcpTelemetryRepository : ITelemetryRepository {
 
     private fun handleLine(line: String) {
         if (line.isEmpty()) return
+        platformLog("ESP32", line)
         if (line.contains("\"wifi_status\"")) {
             addLog("[ESP32] $line")
             val ip = extract(line, "ip")

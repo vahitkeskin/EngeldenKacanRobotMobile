@@ -96,3 +96,7 @@ actual fun saveLanguageMode(mode: String) {
 
 actual fun isSystemLanguageTurkish(): Boolean =
     java.util.Locale.getDefault().language.equals("tr", ignoreCase = true)
+
+actual fun platformLog(tag: String, message: String) {
+    println("$tag: $message")
+}

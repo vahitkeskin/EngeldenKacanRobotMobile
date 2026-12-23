@@ -362,3 +362,7 @@ actual fun saveLanguageMode(mode: String) {
 actual fun isSystemLanguageTurkish(): Boolean {
     return java.util.Locale.getDefault().language.equals("tr", ignoreCase = true)
 }
+
+actual fun platformLog(tag: String, message: String) {
+    android.util.Log.d(tag, message)
+}
