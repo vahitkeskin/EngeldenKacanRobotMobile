@@ -105,6 +105,9 @@ fun App() {
     val radarFullscreen = !showSplash && pagerState.currentPage == 0 && manualRadarFullscreen
     ApplyTelemetryOrientation(landscape = radarFullscreen)
     SetSystemBarsVisible(visible = !radarFullscreen)
+    HandleSystemBack(enabled = radarFullscreen) {
+        manualRadarFullscreen = false
+    }
 
     // Sayfa geçiş fonksiyonu (Kullanıcı İsteği: Yan yana veya kaydırmada animasyonlu, 1'den fazla sekme atlamasında direkt geçiş)
     val navigateToTab: (Int) -> Unit = { targetIndex ->

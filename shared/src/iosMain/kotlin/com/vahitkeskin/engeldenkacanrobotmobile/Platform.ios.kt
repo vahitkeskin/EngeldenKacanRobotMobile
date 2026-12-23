@@ -42,6 +42,10 @@ actual fun SetSystemBarsVisible(visible: Boolean) {
 actual fun ApplyTelemetryOrientation(landscape: Boolean) {
 }
 
+@Composable
+actual fun HandleSystemBack(enabled: Boolean, onBack: () -> Unit) {
+}
+
 private val iosLocationManager = CLLocationManager()
 private var cachedIosSsid: String? = null
 

@@ -330,6 +330,11 @@ actual fun SetSystemBarsVisible(visible: Boolean) {
 }
 
 @Composable
+actual fun HandleSystemBack(enabled: Boolean, onBack: () -> Unit) {
+    androidx.activity.compose.BackHandler(enabled = enabled, onBack = onBack)
+}
+
+@Composable
 actual fun ApplyTelemetryOrientation(landscape: Boolean) {
     val view = LocalView.current
     if (!view.isInEditMode) {

@@ -30,6 +30,9 @@ expect fun SetSystemBarsVisible(visible: Boolean)
 @Composable
 expect fun ApplyTelemetryOrientation(landscape: Boolean)
 
+@Composable
+expect fun HandleSystemBack(enabled: Boolean, onBack: () -> Unit)
+
 data class RealNetworkInfo(
     val isConnected: Boolean = false,
     val ipAddress: String = "--",

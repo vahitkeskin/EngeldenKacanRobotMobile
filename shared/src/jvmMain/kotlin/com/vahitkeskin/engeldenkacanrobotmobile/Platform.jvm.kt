@@ -26,6 +26,10 @@ actual fun SetSystemBarsVisible(visible: Boolean) {
 actual fun ApplyTelemetryOrientation(landscape: Boolean) {
 }
 
+@Composable
+actual fun HandleSystemBack(enabled: Boolean, onBack: () -> Unit) {
+}
+
 actual fun requestConnectedWifiAccess() {
     // Desktop has no phone Wi-Fi permission prompt.
 }
