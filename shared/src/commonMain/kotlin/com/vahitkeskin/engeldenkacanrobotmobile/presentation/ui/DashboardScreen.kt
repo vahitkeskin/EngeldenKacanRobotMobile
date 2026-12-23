@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -158,18 +157,21 @@ fun DashboardScreen(
 
                 DistanceHero(telemetry = telemetry, colors = colors, isDark = isDark)
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
-                        .onGloballyPositioned { coords ->
-                            val root = coords.positionInRoot()
-                            radarSlotX = root.x
-                            radarSlotY = root.y
-                            radarSlotW = coords.size.width.toFloat()
-                            radarSlotH = coords.size.height.toFloat()
-                        }
-                )
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val radarCardHeight = 42.dp + (maxWidth / 2) + 18.dp
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(radarCardHeight)
+                            .onGloballyPositioned { coords ->
+                                val root = coords.positionInRoot()
+                                radarSlotX = root.x
+                                radarSlotY = root.y
+                                radarSlotW = coords.size.width.toFloat()
+                                radarSlotH = coords.size.height.toFloat()
+                            }
+                    )
+                }
 
                 Row(
                     modifier = Modifier
@@ -203,6 +205,7 @@ fun DashboardScreen(
                     fullscreen = fullscreenProgress > 0.98f,
                     showExpandButton = fullscreenProgress < 0.2f,
                     showCollapseButton = fullscreenProgress > 0.8f,
+                    showDistanceReading = fullscreenProgress > 0.8f,
                     onExpand = onRadarExpand,
                     onCollapse = onRadarCollapse,
                     modifier = Modifier

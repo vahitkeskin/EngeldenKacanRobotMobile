@@ -64,6 +64,7 @@ fun RadarView(
     fullscreen: Boolean = false,
     showExpandButton: Boolean = false,
     showCollapseButton: Boolean = false,
+    showDistanceReading: Boolean = false,
     onExpand: () -> Unit = {},
     onCollapse: () -> Unit = {}
 ) {
@@ -140,9 +141,9 @@ fun RadarView(
             )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val topReserve = 34.dp.toPx()
+            val topReserve = if (fullscreen) 58.dp.toPx() else 42.dp.toPx()
             val bottomReserve = 18.dp.toPx()
-            val sideInset = 4.dp.toPx()
+            val sideInset = 6.dp.toPx()
             val cx = size.width / 2f
             val cy = size.height - bottomReserve
             val maxRadius = minOf(cx - sideInset, cy - topReserve).coerceAtLeast(1f)
@@ -331,20 +332,31 @@ fun RadarView(
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
-            if (telemetry.hasSignal) {
+            if (showDistanceReading && telemetry.hasSignal) {
                 if (telemetry.frontDistance in 1..400) {
-                    AnimatedCountText(
-                        value = telemetry.frontDistance,
-                        suffix = " cm",
-                        color = radarAccent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AnimatedCountText(
+                            value = telemetry.frontDistance,
+                            color = radarAccent,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "cm",
+                            color = radarAccent,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                    }
                 } else {
                     AnimatedSwapText(
                         text = "∞",
                         color = radarAccent,
-                        fontSize = 11.sp,
+                        fontSize = 32.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -464,7 +476,11 @@ private fun RadarViewPreview() {
         RadarView(
             telemetry = sample,
             colors = AppColors.Dark,
-            modifier = Modifier.fillMaxWidth()
+            square = false,
+            showExpandButton = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
         )
     }
 }
