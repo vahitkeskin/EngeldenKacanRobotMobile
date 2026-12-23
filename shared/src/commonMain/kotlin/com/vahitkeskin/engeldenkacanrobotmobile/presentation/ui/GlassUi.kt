@@ -1,5 +1,14 @@
 package com.vahitkeskin.engeldenkacanrobotmobile.presentation.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,14 +23,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
@@ -72,16 +85,78 @@ fun GlassCard(
     corner: Dp = GlassCorner,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val fill = if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.78f)
+    val fill = if (isDark) Color.White.copy(alpha = 0.08f) else Color.White
     val stroke = if (isDark) Color.White.copy(alpha = 0.16f) else Color(0xFF94A3B8).copy(alpha = 0.45f)
     Column(
         modifier = modifier
-            .shadow(if (isDark) 0.dp else 8.dp, RoundedCornerShape(corner), clip = false)
             .clip(RoundedCornerShape(corner))
             .background(fill)
             .border(1.dp, stroke, RoundedCornerShape(corner))
             .padding(16.dp),
         content = content
+    )
+}
+
+@Composable
+fun AnimatedSwapText(
+    text: String,
+    color: Color,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+    fontWeight: FontWeight = FontWeight.Normal,
+    fontFamily: FontFamily? = null,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    textAlign: TextAlign? = null,
+    softWrap: Boolean = true
+) {
+    val animatedColor by animateColorAsState(color, tween(220), label = "swapTextColor")
+    AnimatedContent(
+        targetState = text,
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+        transitionSpec = {
+            (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 3 }) togetherWith
+                (fadeOut(tween(140)) + slideOutVertically(tween(140)) { -it / 3 })
+        },
+        label = "swapText"
+    ) { current ->
+        Text(
+            text = current,
+            color = animatedColor,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            fontFamily = fontFamily,
+            maxLines = maxLines,
+            overflow = overflow,
+            textAlign = textAlign,
+            softWrap = softWrap
+        )
+    }
+}
+
+@Composable
+fun AnimatedCountText(
+    value: Int,
+    color: Color,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+    prefix: String = "",
+    suffix: String = "",
+    fontWeight: FontWeight = FontWeight.Bold,
+    fontFamily: FontFamily? = null,
+    maxLines: Int = 1
+) {
+    val animatedValue by animateIntAsState(value, tween(280), label = "countText")
+    val animatedColor by animateColorAsState(color, tween(220), label = "countTextColor")
+    Text(
+        text = "$prefix$animatedValue$suffix",
+        color = animatedColor,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        fontFamily = fontFamily,
+        maxLines = maxLines,
+        modifier = modifier
     )
 }
 
@@ -102,7 +177,7 @@ fun GlassPillButton(
         !enabled -> colors.textMuted.copy(alpha = 0.25f)
         filled -> containerColor
         isDark -> Color.White.copy(alpha = 0.10f)
-        else -> Color.White.copy(alpha = 0.65f)
+        else -> Color.White
     }
     val fg = if (!enabled) colors.textMuted else if (filled) contentColor else colors.textPrimary
     Box(
@@ -119,7 +194,7 @@ fun GlassPillButton(
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = text, color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        AnimatedSwapText(text = text, color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -156,7 +231,7 @@ fun GlassTopBar(
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, color = colors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 if (!subtitle.isNullOrBlank()) {
-                    Text(subtitle, color = colors.textMuted, fontSize = 13.sp)
+                    AnimatedSwapText(subtitle, color = colors.textMuted, fontSize = 13.sp)
                 }
             }
             trailing()

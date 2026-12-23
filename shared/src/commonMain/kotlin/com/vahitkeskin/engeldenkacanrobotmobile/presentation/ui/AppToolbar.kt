@@ -111,13 +111,12 @@ fun HeaderBatteryPill(
             }
 
             // Yüzde Metni (%85)
-            Text(
-                text = "%$pct",
+            AnimatedCountText(
+                value = pct,
+                prefix = "%",
                 color = batColor,
                 fontSize = 10.5.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false
+                fontWeight = FontWeight.Bold
             )
         }
     }
@@ -168,7 +167,7 @@ fun HeaderStatusBadge(
                     .clip(CircleShape)
                     .background(dotColor)
             )
-            Text(
+            AnimatedSwapText(
                 text = badgeText,
                 color = if (telemetryHasSignal) colors.textPrimary else badgeColor,
                 fontSize = 10.sp,

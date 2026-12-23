@@ -42,7 +42,7 @@ fun ServoGaugeView(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(22.dp))
-            .background(colors.radarBg.copy(alpha = 0.88f))
+            .background(colors.radarBg)
             .border(1.dp, colors.border, RoundedCornerShape(22.dp))
             .padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -183,12 +183,12 @@ fun ServoGaugeView(
                     .padding(top = 16.dp)
             ) {
                 if (telemetry.hasSignal) {
-                    Text(
-                        text = "${telemetry.servoAngle}°",
+                    AnimatedCountText(
+                        value = telemetry.servoAngle,
+                        suffix = "°",
                         color = angleColor,
                         fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 24.sp
+                        fontWeight = FontWeight.Bold
                     )
 
                     val posLabel = when {
@@ -197,7 +197,7 @@ fun ServoGaugeView(
                         else -> "🎯 ${Strings.center}"
                     }
 
-                    Text(
+                    AnimatedSwapText(
                         text = posLabel,
                         color = colors.textSecondary,
                         fontSize = 9.sp,

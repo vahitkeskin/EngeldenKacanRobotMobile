@@ -108,7 +108,7 @@ fun RadarView(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(22.dp))
-            .background(colors.radarBg.copy(alpha = 0.88f))
+            .background(colors.radarBg)
             .border(1.dp, colors.border, RoundedCornerShape(22.dp))
             .padding(14.dp)
     ) {
@@ -126,12 +126,22 @@ fun RadarView(
                 modifier = Modifier.weight(1f)
             )
             if (telemetry.hasSignal) {
-                Text(
-                    text = liveDistanceLabel(telemetry.frontDistance),
-                    color = distanceColor(telemetry.frontDistance),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                if (telemetry.frontDistance in 1..399) {
+                    AnimatedCountText(
+                        value = telemetry.frontDistance,
+                        suffix = " cm",
+                        color = distanceColor(telemetry.frontDistance),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                } else {
+                    AnimatedSwapText(
+                        text = "∞",
+                        color = distanceColor(telemetry.frontDistance),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
 
@@ -353,10 +363,6 @@ private fun ingestSweep(
         if (angle == end) break
         angle += step
     }
-}
-
-private fun liveDistanceLabel(distanceCm: Int): String {
-    return if (distanceCm in 1..399) "$distanceCm cm" else "∞"
 }
 
 private fun distanceColor(distanceCm: Int): Color {

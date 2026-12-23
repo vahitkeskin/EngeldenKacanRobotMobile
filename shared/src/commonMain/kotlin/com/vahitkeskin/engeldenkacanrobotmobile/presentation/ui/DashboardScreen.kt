@@ -160,7 +160,7 @@ private fun ConnectionStrip(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AnimatedSwapText(
                     text = if (isConnected) Strings.statusLive else Strings.noSignal,
                     color = if (isConnected) EKRobotColor.Status.Success else EKRobotColor.Status.Danger,
                     fontSize = 15.sp,
@@ -173,7 +173,7 @@ private fun ConnectionStrip(
                 } else {
                     TcpTelemetryRepository.DEFAULT_TARGET
                 }
-                Text(detail, color = colors.textMuted, fontSize = 12.sp)
+                AnimatedSwapText(detail, color = colors.textMuted, fontSize = 12.sp)
             }
             GlassPillButton(
                 text = if (isConnected) Strings.disconnect else Strings.connect,
@@ -204,8 +204,8 @@ private fun DistanceHero(
                 else -> EKRobotColor.Status.Success
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "${telemetry.frontDistance}",
+                AnimatedCountText(
+                    value = telemetry.frontDistance,
                     color = distColor,
                     fontSize = 56.sp,
                     fontWeight = FontWeight.Bold
@@ -213,7 +213,7 @@ private fun DistanceHero(
                 Text("cm", color = colors.textMuted, fontSize = 18.sp, modifier = Modifier.padding(bottom = 10.dp))
             }
         } else {
-            Text("--", color = colors.textMuted, fontSize = 56.sp, fontWeight = FontWeight.Bold)
+            AnimatedSwapText("--", color = colors.textMuted, fontSize = 56.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -243,13 +243,18 @@ private fun SideRow(
     suffix: String = " cm"
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = colors.textMuted, fontSize = 13.sp)
-        Text(
-            text = if (hasSignal && value >= 0) "$value$suffix" else "--",
-            color = colors.textPrimary,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold
-        )
+        AnimatedSwapText(label, color = colors.textMuted, fontSize = 13.sp)
+        if (hasSignal && value >= 0) {
+            AnimatedCountText(
+                value = value,
+                suffix = suffix,
+                color = colors.textPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        } else {
+            AnimatedSwapText("--", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

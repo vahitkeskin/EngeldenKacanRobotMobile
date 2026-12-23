@@ -353,7 +353,7 @@ fun Robot3DScreen(
                     .border(0.6.dp, badgeBorder, RoundedCornerShape(14.dp))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
-                Text(
+                AnimatedSwapText(
                     text = badgeText,
                     color = badgeTextColor,
                     fontSize = 9.sp,
@@ -625,7 +625,7 @@ private fun MiniMetricPill(
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
-        Text(
+        AnimatedSwapText(
             text = value,
             color = color,
             fontSize = 11.sp,

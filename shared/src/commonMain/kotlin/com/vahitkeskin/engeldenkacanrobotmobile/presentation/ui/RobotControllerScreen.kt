@@ -118,8 +118,8 @@ fun RobotControllerScreen(
                     modifier = Modifier
                         .weight(1.1f)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.72f))
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp))
+                        .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White)
+                        .border(1.dp, if (isDark) Color.White.copy(alpha = 0.16f) else colors.border, RoundedCornerShape(22.dp))
                         .padding(10.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -234,8 +234,8 @@ fun RobotControllerScreen(
                     modifier = Modifier
                         .weight(0.9f)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.72f))
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp))
+                        .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White)
+                        .border(1.dp, if (isDark) Color.White.copy(alpha = 0.16f) else colors.border, RoundedCornerShape(22.dp))
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -248,14 +248,15 @@ fun RobotControllerScreen(
                     )
 
                     // Anlık Servo Açısı
-                    Text(
-                        text = "${manualServoAngle.toInt()}°",
+                    AnimatedCountText(
+                        value = manualServoAngle.toInt(),
+                        suffix = "°",
                         color = EKRobotColor.Brand.BluePrimary,
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold
                     )
 
-                    Text(
+                    AnimatedSwapText(
                         text = when {
                             manualServoAngle.toInt() in 85..95 -> "🎯 ${Strings.center}"
                             manualServoAngle.toInt() > 95 -> "◀ ${Strings.leftScan}"
@@ -263,7 +264,10 @@ fun RobotControllerScreen(
                         },
                         color = colors.textSecondary,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     // Servo Slider
@@ -302,9 +306,10 @@ fun RobotControllerScreen(
             // 5. MOTOR HIZ AYARI (PWM SLIDER & VİTES PRESETLERİ)
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.72f)),
+                colors = CardDefaults.cardColors(containerColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.White),
                 shape = RoundedCornerShape(22.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.16f) else colors.border)
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -321,7 +326,7 @@ fun RobotControllerScreen(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
+                        AnimatedSwapText(
                             text = "${currentSpeedPwm.toInt()} PWM (%${(currentSpeedPwm / 255f * 100).toInt()})",
                             color = EKRobotColor.Brand.BluePrimary,
                             fontSize = 12.sp,
@@ -440,7 +445,7 @@ fun BatteryStatusCard(
                         .border(1.dp, barColor, RoundedCornerShape(6.dp))
                         .padding(horizontal = 7.dp, vertical = 3.dp)
                 ) {
-                    Text(
+                    AnimatedSwapText(
                         text = if (isChg) Strings.batteryCharging else if (pct <= 15) Strings.batteryCritical else Strings.batteryDischarging,
                         color = barColor,
                         fontSize = 10.sp,
@@ -474,7 +479,7 @@ fun BatteryStatusCard(
                 }
 
                 // Yüzde ve Voltaj Göstergesi
-                Text(
+                AnimatedSwapText(
                     text = "%$pct ($volt V / 8.4V)",
                     color = colors.textPrimary,
                     fontSize = 11.sp,
@@ -514,8 +519,8 @@ private fun DrivingModeSelector(
             .fillMaxWidth()
             .height(38.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.72f))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(18.dp))
+            .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White)
+            .border(1.dp, if (isDark) Color.White.copy(alpha = 0.16f) else colors.border, RoundedCornerShape(18.dp))
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
