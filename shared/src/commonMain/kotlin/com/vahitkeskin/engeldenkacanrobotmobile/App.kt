@@ -215,7 +215,7 @@ private fun BottomNavigationBar(
             .fillMaxWidth()
             .height(56.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(colors.bgSecondary.copy(alpha = 0.82f))
+            .background(colors.bgSecondary.copy(alpha = 0.96f))
             .border(1.dp, colors.border, RoundedCornerShape(28.dp))
             .padding(5.dp)
     ) {

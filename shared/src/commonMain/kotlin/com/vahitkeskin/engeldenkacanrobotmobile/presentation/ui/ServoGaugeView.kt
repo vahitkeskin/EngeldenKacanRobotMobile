@@ -41,10 +41,11 @@ fun ServoGaugeView(
 ) {
     Column(
         modifier = modifier
+            .fillMaxHeight()
             .clip(RoundedCornerShape(22.dp))
             .background(colors.radarBg)
             .border(1.dp, colors.border, RoundedCornerShape(22.dp))
-            .padding(14.dp),
+            .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // BAŞLIK (RadarView ile dikey eksende birebir eşit 2 satır)
@@ -192,8 +193,8 @@ fun ServoGaugeView(
                     )
 
                     val posLabel = when {
-                        telemetry.servoAngle < 80 -> "▶ ${Strings.rightScan} (${telemetry.servoAngle}°)"
-                        telemetry.servoAngle > 100 -> "◀ ${Strings.leftScan} (${telemetry.servoAngle}°)"
+                        telemetry.servoAngle < 80 -> "▶ ${Strings.rightScan}"
+                        telemetry.servoAngle > 100 -> "◀ ${Strings.leftScan}"
                         else -> "🎯 ${Strings.center}"
                     }
 

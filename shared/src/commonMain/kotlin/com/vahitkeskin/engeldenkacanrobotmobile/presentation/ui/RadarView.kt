@@ -107,10 +107,12 @@ fun RadarView(
 
     Column(
         modifier = modifier
+            .fillMaxWidth()
+            .fillMaxHeight()
             .clip(RoundedCornerShape(22.dp))
             .background(colors.radarBg)
             .border(1.dp, colors.border, RoundedCornerShape(22.dp))
-            .padding(14.dp)
+            .padding(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
@@ -148,8 +150,8 @@ fun RadarView(
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = size.width / 2
-                val cy = size.height - 10f
-                val maxRadius = min(cx - 16f, cy - 8f)
+                val cy = size.height - 8.dp.toPx()
+                val maxRadius = min(cx - 10.dp.toPx(), cy - 6.dp.toPx())
                 val now = frameTimeMs
 
                 val rings = 5

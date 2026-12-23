@@ -90,7 +90,7 @@ class Camera3D(
     initialPitch: Float = 32f,
     initialZoom: Float = 2.0f,
     initialPanX: Float = 0f,
-    initialPanY: Float = 0f
+    initialPanY: Float = DEFAULT_PAN_Y
 ) {
     var yaw by mutableFloatStateOf(initialYaw)
     var pitch by mutableFloatStateOf(initialPitch)
@@ -103,7 +103,11 @@ class Camera3D(
         pitch = 32f
         zoom = 2.0f
         panX = 0f
-        panY = 0f
+        panY = DEFAULT_PAN_Y
+    }
+
+    companion object {
+        const val DEFAULT_PAN_Y = -150f
     }
 
     fun project(

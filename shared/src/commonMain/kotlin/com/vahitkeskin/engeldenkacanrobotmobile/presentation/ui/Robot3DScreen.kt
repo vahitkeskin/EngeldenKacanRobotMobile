@@ -7,10 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -155,7 +153,7 @@ fun Robot3DScreen(
                         camera.pitch = 32f + 12f * kotlin.math.sin(value * 2f * kotlin.math.PI.toFloat())
                         camera.zoom = 2.0f + 0.2f * kotlin.math.cos(value * 2f * kotlin.math.PI.toFloat())
                         camera.panX = 0f
-                        camera.panY = 0f
+                        camera.panY = Camera3D.DEFAULT_PAN_Y
                     }
 
                     if (!isActive) break
@@ -175,7 +173,7 @@ fun Robot3DScreen(
                         camera.pitch = fStartPitch + (16f - fStartPitch) * t
                         camera.zoom = fStartZoom + (2.8f - fStartZoom) * t
                         camera.panX = 0f
-                        camera.panY = 14f * t
+                        camera.panY = Camera3D.DEFAULT_PAN_Y + 14f * t
                     }
 
                     if (!isActive) break
@@ -195,7 +193,7 @@ fun Robot3DScreen(
                         camera.yaw = (tStartYaw + tDeltaYaw * t) % 360f
                         camera.pitch = tStartPitch + (80f - tStartPitch) * t
                         camera.zoom = tStartZoom + (2.0f - tStartZoom) * t
-                        camera.panY = tStartPanY * (1f - t)
+                        camera.panY = tStartPanY + (Camera3D.DEFAULT_PAN_Y - tStartPanY) * t
                     }
 
                     if (!isActive) break
@@ -214,7 +212,7 @@ fun Robot3DScreen(
                         camera.yaw = (bStartYaw + bDeltaYaw * t) % 360f
                         camera.pitch = bStartPitch + (-70f - bStartPitch) * t
                         camera.zoom = bStartZoom + (2.1f - bStartZoom) * t
-                        camera.panY = 0f
+                        camera.panY = Camera3D.DEFAULT_PAN_Y
                     }
 
                     if (!isActive) break
@@ -233,7 +231,7 @@ fun Robot3DScreen(
                         camera.yaw = (sStartYaw + sDeltaYaw * t) % 360f
                         camera.pitch = sStartPitch + (24f - sStartPitch) * t
                         camera.zoom = sStartZoom + (2.3f - sStartZoom) * t
-                        camera.panY = 0f
+                        camera.panY = Camera3D.DEFAULT_PAN_Y
                     }
 
                     if (!isActive) break
@@ -253,7 +251,7 @@ fun Robot3DScreen(
                         camera.pitch = hStartPitch + (32f - hStartPitch) * t
                         camera.zoom = hStartZoom + (2.0f - hStartZoom) * t
                         camera.panX = 0f
-                        camera.panY = 0f
+                        camera.panY = Camera3D.DEFAULT_PAN_Y
                     }
                 }
             } finally {
@@ -276,7 +274,7 @@ fun Robot3DScreen(
             isDark = isDark,
             modifier = Modifier.fillMaxSize(),
             onDoubleTapReset = {
-                animateCameraTo(-35f, 32f, 2.0f, 0f, 0f)
+                animateCameraTo(-35f, 32f, 2.0f, 0f, Camera3D.DEFAULT_PAN_Y)
             },
             onUserInteraction = {
                 stopTour()
@@ -299,13 +297,13 @@ fun Robot3DScreen(
             FloatingCameraBar(
                 is3dActive = is3dActive,
                 onToggle3dActive = onToggle3dActive,
-                onReset = { animateCameraTo(-35f, 32f, 2.0f, 0f, 0f) },
-                onTopView = { animateCameraTo(0f, 85f, 2.0f, 0f, 0f) },
-                onBottomView = { animateCameraTo(180f, -70f, 2.1f, 0f, 0f) },
-                onFrontView = { animateCameraTo(0f, 16f, 2.6f, 0f, 12f) },
-                onRearView = { animateCameraTo(180f, 16f, 2.6f, 0f, 12f) },
-                onRightView = { animateCameraTo(90f, 20f, 2.3f, 0f, 0f) },
-                onLeftView = { animateCameraTo(-90f, 20f, 2.3f, 0f, 0f) },
+                onReset = { animateCameraTo(-35f, 32f, 2.0f, 0f, Camera3D.DEFAULT_PAN_Y) },
+                onTopView = { animateCameraTo(0f, 85f, 2.0f, 0f, Camera3D.DEFAULT_PAN_Y) },
+                onBottomView = { animateCameraTo(180f, -70f, 2.1f, 0f, Camera3D.DEFAULT_PAN_Y) },
+                onFrontView = { animateCameraTo(0f, 16f, 2.6f, 0f, Camera3D.DEFAULT_PAN_Y + 12f) },
+                onRearView = { animateCameraTo(180f, 16f, 2.6f, 0f, Camera3D.DEFAULT_PAN_Y + 12f) },
+                onRightView = { animateCameraTo(90f, 20f, 2.3f, 0f, Camera3D.DEFAULT_PAN_Y) },
+                onLeftView = { animateCameraTo(-90f, 20f, 2.3f, 0f, Camera3D.DEFAULT_PAN_Y) },
                 isTourPlaying = isTourPlaying,
                 onPlayTour = { playTour() },
                 onStopTour = { stopTour() },
@@ -319,7 +317,7 @@ fun Robot3DScreen(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 96.dp) // Bottom Navigation Bar için en az 16.dp üstünde güvenli boşluk
+                .padding(bottom = OverlayNavClearance)
                 .padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -400,7 +398,7 @@ private fun FloatingCameraBar(
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(colors.bgSecondary.copy(alpha = 0.78f))
-            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(22.dp))
+            .border(1.dp, colors.border, RoundedCornerShape(22.dp))
             .padding(horizontal = 8.dp, vertical = 7.dp)
     ) {
         Column(
@@ -496,19 +494,23 @@ private fun FloatingCameraBar(
             // 2. KAMERA PERSPEKTİFLERİ (HIZLI AÇI DOCK)
             // ==========================================
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CameraPresetChip("🎯", Strings.viewStandard, colors, onClick = onReset)
-                CameraPresetChip("🔝", Strings.viewTop, colors, onClick = onTopView)
-                CameraPresetChip("🔽", Strings.viewBottom, colors, onClick = onBottomView)
-                CameraPresetChip("🚘", Strings.viewFront, colors, onClick = onFrontView)
-                CameraPresetChip("🚗", Strings.viewRear, colors, onClick = onRearView)
-                CameraPresetChip("➡️", Strings.viewRight, colors, onClick = onRightView)
-                CameraPresetChip("⬅️", Strings.viewLeft, colors, onClick = onLeftView)
+                CameraPresetChip("🎯", Strings.viewStandard, colors, Modifier.weight(1f), onReset)
+                CameraPresetChip("🔝", Strings.viewTop, colors, Modifier.weight(1f), onTopView)
+                CameraPresetChip("🔽", Strings.viewBottom, colors, Modifier.weight(1f), onBottomView)
+                CameraPresetChip("🚘", Strings.viewFront, colors, Modifier.weight(1f), onFrontView)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CameraPresetChip("🚗", Strings.viewRear, colors, Modifier.weight(1f), onRearView)
+                CameraPresetChip("➡️", Strings.viewRight, colors, Modifier.weight(1f), onRightView)
+                CameraPresetChip("⬅️", Strings.viewLeft, colors, Modifier.weight(1f), onLeftView)
             }
         }
     }
@@ -519,28 +521,30 @@ private fun CameraPresetChip(
     icon: String,
     label: String,
     colors: AppColors,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .height(30.dp)
             .clip(RoundedCornerShape(7.dp))
             .background(colors.bgPrimary)
             .border(0.8.dp, colors.border, RoundedCornerShape(7.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(text = icon, fontSize = 11.sp)
+            Text(text = icon, fontSize = 11.sp, maxLines = 1)
             Text(
                 text = label,
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = colors.textPrimary
+                color = colors.textPrimary,
+                maxLines = 1
             )
         }
     }
@@ -612,10 +616,9 @@ private fun MiniMetricPill(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(colors.bgSecondary.copy(alpha = 0.92f))
+            .background(colors.bgSecondary.copy(alpha = 0.96f), RoundedCornerShape(8.dp))
             .border(1.dp, colors.border, RoundedCornerShape(8.dp))
-            .padding(horizontal = 6.dp, vertical = 5.dp),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -625,10 +628,10 @@ private fun MiniMetricPill(
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
-        AnimatedSwapText(
+        Text(
             text = value,
             color = color,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )

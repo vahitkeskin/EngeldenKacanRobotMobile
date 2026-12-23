@@ -6,10 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -73,10 +71,10 @@ fun RobotControllerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(bottom = 96.dp)
-                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(bottom = OverlayNavClearance)
                 .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             GlassTopBar(
                 title = Strings.navController,
@@ -110,13 +108,16 @@ fun RobotControllerScreen(
 
             // 4. D-PAD DİREKSİYON & SERVO KONTROL KONSOLU
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // SOL: Taktil D-Pad (Yön Butonları)
                 Box(
                     modifier = Modifier
                         .weight(1.1f)
+                        .fillMaxHeight()
                         .clip(RoundedCornerShape(22.dp))
                         .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White)
                         .border(1.dp, if (isDark) Color.White.copy(alpha = 0.16f) else colors.border, RoundedCornerShape(22.dp))
@@ -124,8 +125,9 @@ fun RobotControllerScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
+                        modifier = Modifier.fillMaxHeight(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.SpaceEvenly
                     ) {
                         Text(
                             text = Strings.btnForward,
@@ -153,6 +155,7 @@ fun RobotControllerScreen(
 
                         // ORTA SATIR: SOL - DUR - SAĞ
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -161,7 +164,7 @@ fun RobotControllerScreen(
                                 isActive = activeDriveDirection == "LEFT",
                                 colors = colors,
                                 accentColor = EKRobotColor.Brand.BlueLight,
-                                modifier = Modifier.size(width = 62.dp, height = 44.dp),
+                                modifier = Modifier.weight(1f).height(44.dp),
                                 onPress = {
                                     activeDriveDirection = "LEFT"
                                     repository.sendDriveCommand("LEFT", currentSpeedPwm.toInt())
@@ -198,7 +201,7 @@ fun RobotControllerScreen(
                                 isActive = activeDriveDirection == "RIGHT",
                                 colors = colors,
                                 accentColor = EKRobotColor.Brand.BlueLight,
-                                modifier = Modifier.size(width = 62.dp, height = 44.dp),
+                                modifier = Modifier.weight(1f).height(44.dp),
                                 onPress = {
                                     activeDriveDirection = "RIGHT"
                                     repository.sendDriveCommand("RIGHT", currentSpeedPwm.toInt())
@@ -233,11 +236,12 @@ fun RobotControllerScreen(
                 Column(
                     modifier = Modifier
                         .weight(0.9f)
+                        .fillMaxHeight()
                         .clip(RoundedCornerShape(22.dp))
                         .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White)
                         .border(1.dp, if (isDark) Color.White.copy(alpha = 0.16f) else colors.border, RoundedCornerShape(22.dp))
                         .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.SpaceEvenly,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -373,6 +377,7 @@ fun RobotControllerScreen(
                 colors = colors,
                 isDark = isDark
             )
+
         }
     }
 }

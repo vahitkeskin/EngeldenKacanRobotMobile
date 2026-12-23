@@ -263,7 +263,7 @@ fun Robot3DHeaderCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(colors.bgSecondary.copy(alpha = 0.78f))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
+            .border(1.dp, colors.border, RoundedCornerShape(16.dp))
             .padding(horizontal = 9.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically

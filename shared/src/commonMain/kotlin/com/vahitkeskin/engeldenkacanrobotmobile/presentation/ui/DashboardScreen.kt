@@ -4,14 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -54,17 +53,16 @@ fun DashboardScreen(
 
     val telemetry by repository.telemetry.collectAsState()
     val isConnected by repository.isConnected.collectAsState()
-    val scrollState = rememberScrollState()
 
     GlassBackground(colors = colors, isDark = isDark) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(bottom = 248.dp)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp)
+                .padding(top = 10.dp, bottom = OverlayActionClearance),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             GlassTopBar(
                 title = Strings.appTitle,
@@ -103,11 +101,13 @@ fun DashboardScreen(
                 colors = colors,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(280.dp)
+                    .weight(1f)
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(146.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 ServoGaugeView(
@@ -115,7 +115,7 @@ fun DashboardScreen(
                     colors = colors,
                     modifier = Modifier
                         .weight(1f)
-                        .height(180.dp)
+                        .fillMaxHeight()
                 )
                 SideDistanceCard(
                     telemetry = telemetry,
@@ -123,11 +123,9 @@ fun DashboardScreen(
                     isDark = isDark,
                     modifier = Modifier
                         .weight(1f)
-                        .height(180.dp)
+                        .fillMaxHeight()
                 )
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
         }
 
         DriveActionBar(
@@ -138,8 +136,9 @@ fun DashboardScreen(
             onStop = { repository.emergencyStop() },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
                 .padding(horizontal = 18.dp)
-                .padding(bottom = 88.dp)
+                .padding(bottom = OverlayNavClearance)
         )
     }
 }
@@ -196,24 +195,32 @@ private fun DistanceHero(
     isDark: Boolean
 ) {
     GlassCard(colors = colors, isDark = isDark, modifier = Modifier.fillMaxWidth()) {
-        Text(Strings.sensorTitle, color = colors.textMuted, fontSize = 13.sp)
-        if (telemetry.hasSignal) {
-            val distColor = when {
-                telemetry.isDanger -> EKRobotColor.Status.Danger
-                telemetry.isWarning -> EKRobotColor.Status.Warning
-                else -> EKRobotColor.Status.Success
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(Strings.sensorTitle, color = colors.textMuted, fontSize = 13.sp)
+                if (telemetry.hasSignal) {
+                    val distColor = when {
+                        telemetry.isDanger -> EKRobotColor.Status.Danger
+                        telemetry.isWarning -> EKRobotColor.Status.Warning
+                        else -> EKRobotColor.Status.Success
+                    }
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AnimatedCountText(
+                            value = telemetry.frontDistance,
+                            color = distColor,
+                            fontSize = 40.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text("cm", color = colors.textMuted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 6.dp))
+                    }
+                } else {
+                    AnimatedSwapText("--", color = colors.textMuted, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+                }
             }
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AnimatedCountText(
-                    value = telemetry.frontDistance,
-                    color = distColor,
-                    fontSize = 56.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text("cm", color = colors.textMuted, fontSize = 18.sp, modifier = Modifier.padding(bottom = 10.dp))
-            }
-        } else {
-            AnimatedSwapText("--", color = colors.textMuted, fontSize = 56.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -226,7 +233,10 @@ private fun SideDistanceCard(
     modifier: Modifier = Modifier
 ) {
     GlassCard(colors = colors, isDark = isDark, modifier = modifier, corner = GlassCornerSmall) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            modifier = Modifier.fillMaxHeight(),
+            verticalArrangement = Arrangement.SpaceEvenly
+        ) {
             SideRow(Strings.leftScan, telemetry.leftDistance, telemetry.hasSignal, colors)
             SideRow(Strings.rightScan, telemetry.rightDistance, telemetry.hasSignal, colors)
             SideRow(Strings.servoTitle, telemetry.servoAngle, telemetry.hasSignal, colors, suffix = "°")

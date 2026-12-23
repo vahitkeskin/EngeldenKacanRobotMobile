@@ -6,8 +6,6 @@ import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,6 +42,8 @@ import com.vahitkeskin.engeldenkacanrobotmobile.theme.EKRobotColor
 
 val GlassCorner = 22.dp
 val GlassCornerSmall = 16.dp
+val OverlayNavClearance = 92.dp
+val OverlayActionClearance = 172.dp
 
 @Composable
 fun GlassBackground(
@@ -116,8 +116,7 @@ fun AnimatedSwapText(
         modifier = modifier,
         contentAlignment = Alignment.Center,
         transitionSpec = {
-            (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 3 }) togetherWith
-                (fadeOut(tween(140)) + slideOutVertically(tween(140)) { -it / 3 })
+            fadeIn(tween(160)) togetherWith fadeOut(tween(120))
         },
         label = "swapText"
     ) { current ->
@@ -194,7 +193,15 @@ fun GlassPillButton(
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
-        AnimatedSwapText(text = text, color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        AnimatedSwapText(
+            text = text,
+            color = fg,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false
+        )
     }
 }
 
