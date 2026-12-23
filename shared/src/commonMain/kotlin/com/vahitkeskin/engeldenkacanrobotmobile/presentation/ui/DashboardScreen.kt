@@ -24,8 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,18 +78,33 @@ fun DashboardScreen(
     val telemetry by repository.telemetry.collectAsState()
     val isConnected by repository.isConnected.collectAsState()
     val scrollState = rememberScrollState()
-    val density = LocalDensity.current
     val fullscreenProgress by animateFloatAsState(
         targetValue = if (radarFullscreen) 1f else 0f,
         animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
         label = "RadarFullscreenProgress"
     )
+    val radarDocked = !radarFullscreen && fullscreenProgress < 0.01f
     var radarSlotX by remember { mutableFloatStateOf(0f) }
     var radarSlotY by remember { mutableFloatStateOf(0f) }
     var radarSlotW by remember { mutableFloatStateOf(0f) }
     var radarSlotH by remember { mutableFloatStateOf(0f) }
     var overlayRootX by remember { mutableFloatStateOf(0f) }
     var overlayRootY by remember { mutableFloatStateOf(0f) }
+    val radarPlacement = remember { RadarPlacement() }
+    val colorsState = rememberUpdatedState(colors)
+    val onRadarExpandState = rememberUpdatedState(onRadarExpand)
+    val onRadarCollapseState = rememberUpdatedState(onRadarCollapse)
+    val radarMovable = remember(repository, radarPlacement) {
+        movableContentOf {
+            DashboardRadarHost(
+                repository = repository,
+                placement = radarPlacement,
+                colors = colorsState.value,
+                onExpand = onRadarExpandState.value,
+                onCollapse = onRadarCollapseState.value
+            )
+        }
+    }
 
     GlassBackground(colors = colors, isDark = isDark) {
         BoxWithConstraints(
@@ -106,6 +124,13 @@ fun DashboardScreen(
             val radarW = lerp(radarSlotW.takeIf { it > 1f } ?: parentW, parentW, fullscreenProgress)
             val radarH = lerp(radarSlotH.takeIf { it > 1f } ?: parentW, parentH, fullscreenProgress)
             val radarCorner = lerp(22f, 0f, fullscreenProgress)
+            radarPlacement.docked = radarDocked
+            radarPlacement.progress = fullscreenProgress
+            radarPlacement.x = radarX
+            radarPlacement.y = radarY
+            radarPlacement.w = radarW
+            radarPlacement.h = radarH
+            radarPlacement.corner = radarCorner
 
             Column(
                 modifier = Modifier
@@ -170,7 +195,11 @@ fun DashboardScreen(
                                 radarSlotW = coords.size.width.toFloat()
                                 radarSlotH = coords.size.height.toFloat()
                             }
-                    )
+                    ) {
+                        if (radarDocked) {
+                            radarMovable()
+                        }
+                    }
                 }
 
                 Row(
@@ -197,26 +226,8 @@ fun DashboardScreen(
                 }
             }
 
-            if (radarSlotW > 1f || radarFullscreen || fullscreenProgress > 0f) {
-                RadarView(
-                    telemetry = telemetry,
-                    colors = colors,
-                    square = false,
-                    fullscreen = fullscreenProgress > 0.98f,
-                    showExpandButton = fullscreenProgress < 0.2f,
-                    showCollapseButton = fullscreenProgress > 0.8f,
-                    showDistanceReading = fullscreenProgress > 0.8f,
-                    rangeCm = lerp(100f, 400f, fullscreenProgress),
-                    onExpand = onRadarExpand,
-                    onCollapse = onRadarCollapse,
-                    modifier = Modifier
-                        .offset { IntOffset(radarX.roundToInt(), radarY.roundToInt()) }
-                        .size(
-                            width = with(density) { radarW.toDp() },
-                            height = with(density) { radarH.toDp() }
-                        )
-                        .clip(RoundedCornerShape(radarCorner.dp))
-                )
+            if (!radarDocked && (radarSlotW > 1f || radarFullscreen || fullscreenProgress > 0f)) {
+                radarMovable()
             }
 
             if (portraitChromeAlpha > 0.02f) {
@@ -236,6 +247,52 @@ fun DashboardScreen(
             }
         }
     }
+}
+
+private class RadarPlacement {
+    var docked by mutableStateOf(true)
+    var progress by mutableFloatStateOf(0f)
+    var x by mutableFloatStateOf(0f)
+    var y by mutableFloatStateOf(0f)
+    var w by mutableFloatStateOf(0f)
+    var h by mutableFloatStateOf(0f)
+    var corner by mutableFloatStateOf(22f)
+}
+
+@Composable
+private fun DashboardRadarHost(
+    repository: ITelemetryRepository,
+    placement: RadarPlacement,
+    colors: AppColors,
+    onExpand: () -> Unit,
+    onCollapse: () -> Unit
+) {
+    val telemetry by repository.telemetry.collectAsState()
+    val density = LocalDensity.current
+    val progress = placement.progress
+    RadarView(
+        telemetry = telemetry,
+        colors = colors,
+        square = false,
+        fullscreen = progress > 0.98f,
+        showExpandButton = progress < 0.2f,
+        showCollapseButton = progress > 0.8f,
+        showDistanceReading = progress > 0.8f,
+        rangeCm = lerp(100f, 400f, progress),
+        onExpand = onExpand,
+        onCollapse = onCollapse,
+        modifier = if (placement.docked) {
+            Modifier.fillMaxSize()
+        } else {
+            Modifier
+                .offset { IntOffset(placement.x.roundToInt(), placement.y.roundToInt()) }
+                .size(
+                    width = with(density) { placement.w.coerceAtLeast(1f).toDp() },
+                    height = with(density) { placement.h.coerceAtLeast(1f).toDp() }
+                )
+                .clip(RoundedCornerShape(placement.corner.dp))
+        }
+    )
 }
 
 private fun lerp(start: Float, stop: Float, fraction: Float): Float {
