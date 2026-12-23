@@ -3,7 +3,9 @@ package com.vahitkeskin.engeldenkacanrobotmobile.data
 import com.vahitkeskin.engeldenkacanrobotmobile.domain.model.RobotState
 import com.vahitkeskin.engeldenkacanrobotmobile.domain.model.RobotTelemetry
 import com.vahitkeskin.engeldenkacanrobotmobile.domain.repository.ITelemetryRepository
+import com.vahitkeskin.engeldenkacanrobotmobile.loadSavedRobotTarget
 import com.vahitkeskin.engeldenkacanrobotmobile.platformLog
+import com.vahitkeskin.engeldenkacanrobotmobile.saveRobotTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,12 +38,13 @@ class TcpTelemetryRepository : ITelemetryRepository {
 
     private var readerJob: Job? = null
     private var reconnectJob: Job? = null
+    private var connectJob: Job? = null
     private var lastTarget: String = DEFAULT_TARGET
     private var shouldStayConnected = false
 
     override fun connect(target: String) {
         shouldStayConnected = true
-        lastTarget = target.ifBlank { DEFAULT_TARGET }
+        lastTarget = target.ifBlank { AUTO_TARGET }
         openSocket(lastTarget)
     }
 
@@ -49,7 +52,15 @@ class TcpTelemetryRepository : ITelemetryRepository {
         shouldStayConnected = false
         reconnectJob?.cancel()
         reconnectJob = null
+        connectJob?.cancel()
+        connectJob = null
         closeSocket(logDisconnect = true)
+    }
+
+    override fun ensureConnected() {
+        if (!shouldStayConnected) return
+        if (_isConnected.value && client.isOpen()) return
+        openSocket(lastTarget.ifBlank { AUTO_TARGET })
     }
 
     override fun sendDriveCommand(command: String, pwmSpeed: Int) {
@@ -132,31 +143,84 @@ class TcpTelemetryRepository : ITelemetryRepository {
 
     private fun openSocket(target: String) {
         reconnectJob?.cancel()
+        connectJob?.cancel()
         closeSocket(logDisconnect = false)
-        val (host, port) = parseTarget(target)
-        addLog("[Wi-Fi] $host:$port adresine bağlanılıyor...")
-        scope.launch {
-            val hosts = (listOf(host) + FALLBACK_HOSTS).distinct()
+        val (requestedHost, port) = if (target.isBlank() || target.equals(AUTO_TARGET, ignoreCase = true)) {
+            "" to 8080
+        } else {
+            parseTarget(target)
+        }
+        addLog("[Wi-Fi] Robot aranıyor...")
+        connectJob = scope.launch {
+            val hosts = candidateHosts(requestedHost)
             var lastError: Exception? = null
             for (candidate in hosts) {
                 try {
-                    client.connect(candidate, port, 2500)
-                    lastTarget = "$candidate:$port"
-                    _isConnected.value = true
-                    addLog("[Wi-Fi] ESP32 köprüsüne bağlandı: $candidate:$port")
-                    sendRaw("WIFI:GET")
-                    startReader()
-                    return@launch
+                    if (tryConnect(candidate, port)) return@launch
                 } catch (e: Exception) {
                     lastError = e
                     client.close()
                 }
             }
+
+            addLog("[Wi-Fi] Bilinen adreslerde robot yok, yerel ağ taranıyor...")
+            val scanned = try {
+                scanLocalRobotHost(port)
+            } catch (e: Exception) {
+                lastError = e
+                null
+            }
+            if (scanned != null) {
+                try {
+                    if (tryConnect(scanned, port)) return@launch
+                } catch (e: Exception) {
+                    lastError = e
+                    client.close()
+                }
+            }
+
             _isConnected.value = false
             _telemetry.value = RobotTelemetry.noSignal()
-            addLog("[Wi-Fi] Bağlantı kurulamadı: ${lastError?.message}")
+            addLog("[Wi-Fi] Bağlantı kurulamadı: ${lastError?.message ?: "robot bulunamadı"}")
             scheduleReconnect(2000)
         }
+    }
+
+    private fun candidateHosts(requestedHost: String): List<String> {
+        val savedHost = parseTarget(loadSavedRobotTarget()).first
+        return (listOf(requestedHost, savedHost) + FALLBACK_HOSTS)
+            .map { it.trim() }
+            .filter { it.isNotBlank() && !it.equals(AUTO_TARGET, ignoreCase = true) }
+            .distinct()
+    }
+
+    private fun tryConnect(host: String, port: Int): Boolean {
+        client.connect(host, port, 800)
+        val handshake = mutableListOf<String>()
+        var confirmed = false
+        var attempts = 0
+        while (!confirmed && attempts < 8) {
+            attempts++
+            val line = client.readLine(250)?.trim().orEmpty()
+            if (line.isEmpty()) continue
+            handshake += line
+            if (line.contains("wifi_status") || line.contains("\"front\"")) {
+                confirmed = true
+            }
+        }
+        if (!confirmed) {
+            client.close()
+            return false
+        }
+        lastTarget = "$host:$port"
+        saveRobotTarget(lastTarget)
+        _isConnected.value = true
+        addLog("[Wi-Fi] ESP32 köprüsüne bağlandı: $host:$port")
+        platformLog("Wi-Fi", "Robot bulundu: $host:$port")
+        handshake.forEach { handleLine(it) }
+        sendRaw("WIFI:GET")
+        startReader()
+        return true
     }
 
     private fun startReader() {
@@ -167,6 +231,7 @@ class TcpTelemetryRepository : ITelemetryRepository {
                     client.readLine(400)
                 } catch (e: Exception) {
                     addLog("[Wi-Fi] Okuma hatası: ${e.message}")
+                    client.close()
                     break
                 } ?: continue
                 handleLine(line.trim())
@@ -175,6 +240,7 @@ class TcpTelemetryRepository : ITelemetryRepository {
                 addLog("[Wi-Fi] Köprü hattı kapandı.")
             }
             _isConnected.value = false
+            client.close()
             if (!telemetry.value.hasSignal) {
                 _telemetry.value = RobotTelemetry.noSignal()
             } else {
@@ -297,9 +363,9 @@ class TcpTelemetryRepository : ITelemetryRepository {
         reconnectJob?.cancel()
         reconnectJob = scope.launch {
             delay(delayMs)
-            if (shouldStayConnected && !client.isOpen()) {
+            if (shouldStayConnected) {
                 addLog("[Wi-Fi] Yeniden bağlanılıyor: $lastTarget")
-                openSocket(lastTarget)
+                openSocket(lastTarget.ifBlank { AUTO_TARGET })
             }
         }
     }
@@ -368,14 +434,18 @@ class TcpTelemetryRepository : ITelemetryRepository {
     }
 
     companion object {
-        const val DEFAULT_TARGET = "192.168.1.101:8080"
+        const val DEFAULT_TARGET = "192.168.1.102:8080"
+        const val AUTO_TARGET = "auto"
         const val AP_TARGET = "192.168.4.1:8080"
-        val FALLBACK_HOSTS = listOf("192.168.1.101", "192.168.1.102")
+        val FALLBACK_HOSTS = listOf("192.168.1.102", "192.168.1.101", "192.168.4.1")
 
         fun parseTarget(target: String): Pair<String, Int> {
             val clean = target.trim().removePrefix("tcp://")
+            if (clean.isBlank() || clean.equals(AUTO_TARGET, ignoreCase = true)) {
+                return "" to 8080
+            }
             val parts = clean.split(":")
-            val host = parts[0].ifBlank { "192.168.1.101" }
+            val host = parts[0].ifBlank { "192.168.1.102" }
             val port = parts.getOrNull(1)?.toIntOrNull() ?: 8080
             return host to port
         }

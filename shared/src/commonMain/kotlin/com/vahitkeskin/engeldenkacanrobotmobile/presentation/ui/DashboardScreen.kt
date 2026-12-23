@@ -171,7 +171,7 @@ fun DashboardScreen(
                     isConnected = isConnected,
                     colors = colors,
                     isDark = isDark,
-                    onConnect = { repository.connect(TcpTelemetryRepository.DEFAULT_TARGET) },
+                    onConnect = { repository.connect(TcpTelemetryRepository.AUTO_TARGET) },
                     onDisconnect = { repository.disconnect() }
                 )
 
@@ -326,7 +326,7 @@ private fun ConnectionStrip(
                     val ssid = telemetry.i2cInfo.wifiSsid.ifBlank { "ESP32" }
                     "$ssid · $ip"
                 } else {
-                    TcpTelemetryRepository.DEFAULT_TARGET
+                    if (Strings.isTurkish()) "Yerel ağda robot aranıyor" else "Looking for robot on local network"
                 }
                 AnimatedSwapText(detail, color = colors.textMuted, fontSize = 12.sp)
             }

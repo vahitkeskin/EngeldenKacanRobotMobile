@@ -10,6 +10,7 @@ interface ITelemetryRepository {
 
     fun connect(target: String)
     fun disconnect()
+    fun ensureConnected() {}
 
     // 🎮 Robota Doğrudan Müdahale Metotları (Direct Hardware Override)
     fun sendDriveCommand(command: String, pwmSpeed: Int = 180)

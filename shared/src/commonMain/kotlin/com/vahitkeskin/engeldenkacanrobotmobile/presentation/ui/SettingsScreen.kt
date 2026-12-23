@@ -49,6 +49,7 @@ import com.vahitkeskin.engeldenkacanrobotmobile.data.MockTelemetryRepository
 import com.vahitkeskin.engeldenkacanrobotmobile.data.TcpTelemetryRepository
 import com.vahitkeskin.engeldenkacanrobotmobile.domain.repository.ITelemetryRepository
 import com.vahitkeskin.engeldenkacanrobotmobile.fetchConnectedWifiSsid
+import com.vahitkeskin.engeldenkacanrobotmobile.loadSavedRobotTarget
 import com.vahitkeskin.engeldenkacanrobotmobile.i18n.LanguageMode
 import com.vahitkeskin.engeldenkacanrobotmobile.i18n.Strings
 import com.vahitkeskin.engeldenkacanrobotmobile.requestConnectedWifiAccess
@@ -80,7 +81,9 @@ fun SettingsScreen(
     val isConnected by repository.isConnected.collectAsState()
     val scrollState = rememberScrollState()
 
-    var robotTarget by remember { mutableStateOf(TcpTelemetryRepository.DEFAULT_TARGET) }
+    var robotTarget by remember {
+        mutableStateOf(loadSavedRobotTarget().ifBlank { TcpTelemetryRepository.DEFAULT_TARGET })
+    }
     var wifiSsid by remember { mutableStateOf("") }
     var wifiPass by remember { mutableStateOf("") }
     var wifiSsidEditedByUser by remember { mutableStateOf(false) }
@@ -95,6 +98,13 @@ fun SettingsScreen(
                 return@LaunchedEffect
             }
             delay(500)
+        }
+    }
+
+    LaunchedEffect(isConnected, telemetry.i2cInfo.ipAddress) {
+        val liveIp = telemetry.i2cInfo.ipAddress
+        if (isConnected && liveIp.isNotBlank() && liveIp != "--") {
+            robotTarget = "$liveIp:8080"
         }
     }
 

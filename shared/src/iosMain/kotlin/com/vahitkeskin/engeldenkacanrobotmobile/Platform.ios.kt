@@ -100,6 +100,13 @@ actual fun saveLanguageMode(mode: String) {
     platform.Foundation.NSUserDefaults.standardUserDefaults.setObject(mode, forKey = "ekrobot_language")
 }
 
+actual fun loadSavedRobotTarget(): String =
+    platform.Foundation.NSUserDefaults.standardUserDefaults.stringForKey("ekrobot_robot_target") ?: ""
+
+actual fun saveRobotTarget(target: String) {
+    platform.Foundation.NSUserDefaults.standardUserDefaults.setObject(target, forKey = "ekrobot_robot_target")
+}
+
 actual fun isSystemLanguageTurkish(): Boolean {
     val preferred = platform.Foundation.NSLocale.preferredLanguages.firstOrNull() as? String ?: "en"
     return preferred.startsWith("tr", ignoreCase = true)

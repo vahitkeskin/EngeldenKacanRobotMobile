@@ -24,6 +24,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -37,6 +40,7 @@ import com.vahitkeskin.engeldenkacanrobotmobile.loadSavedThemeMode
 import com.vahitkeskin.engeldenkacanrobotmobile.saveThemeMode
 import com.vahitkeskin.engeldenkacanrobotmobile.loadSavedLanguageMode
 import com.vahitkeskin.engeldenkacanrobotmobile.saveLanguageMode
+import com.vahitkeskin.engeldenkacanrobotmobile.loadSavedRobotTarget
 import com.vahitkeskin.engeldenkacanrobotmobile.isSystemLanguageTurkish
 import com.vahitkeskin.engeldenkacanrobotmobile.i18n.LanguageMode
 import com.vahitkeskin.engeldenkacanrobotmobile.i18n.Strings
@@ -73,7 +77,19 @@ fun App() {
 
     LaunchedEffect(Unit) {
         requestConnectedWifiAccess()
-        repository.connect(TcpTelemetryRepository.DEFAULT_TARGET)
+        val savedTarget = loadSavedRobotTarget()
+        repository.connect(savedTarget.ifBlank { TcpTelemetryRepository.AUTO_TARGET })
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, repository) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                repository.ensureConnected()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val systemInDark = isSystemInDarkTheme()

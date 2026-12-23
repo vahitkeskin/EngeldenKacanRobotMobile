@@ -65,4 +65,8 @@ expect fun loadSavedLanguageMode(): String
 
 expect fun saveLanguageMode(mode: String)
 
+expect fun loadSavedRobotTarget(): String
+
+expect fun saveRobotTarget(target: String)
+
 expect fun isSystemLanguageTurkish(): Boolean

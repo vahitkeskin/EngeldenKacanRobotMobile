@@ -98,6 +98,12 @@ actual fun saveLanguageMode(mode: String) {
     uiPrefs().put("language", mode)
 }
 
+actual fun loadSavedRobotTarget(): String = uiPrefs().get("robot_target", "")
+
+actual fun saveRobotTarget(target: String) {
+    uiPrefs().put("robot_target", target)
+}
+
 actual fun isSystemLanguageTurkish(): Boolean =
     java.util.Locale.getDefault().language.equals("tr", ignoreCase = true)
 
