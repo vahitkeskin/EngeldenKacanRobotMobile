@@ -66,7 +66,7 @@ fun DashboardScreen(
                 .verticalScroll(scrollState)
                 .padding(horizontal = 18.dp)
                 .padding(top = 10.dp, bottom = OverlayActionClearance),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             GlassTopBar(
                 title = Strings.appTitle,
@@ -117,7 +117,7 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(146.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 ServoGaugeView(
                     telemetry = telemetry,
