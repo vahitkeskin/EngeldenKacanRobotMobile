@@ -129,7 +129,7 @@ fun DashboardScreen(
         }
 
         DriveActionBar(
-            isConnected = isConnected,
+            isConnected = isConnected || telemetry.hasSignal,
             colors = colors,
             isDark = isDark,
             onStart = { repository.startAutonomous() },

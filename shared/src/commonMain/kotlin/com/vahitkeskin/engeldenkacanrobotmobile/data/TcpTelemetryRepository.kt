@@ -73,9 +73,9 @@ class TcpTelemetryRepository : ITelemetryRepository {
     }
 
     override fun emergencyStop() {
-        sendRaw("STOP")
+        sendReliable("STOP")
         _telemetry.value = _telemetry.value.copy(
-            isManualMode = true,
+            isManualMode = false,
             state = RobotState.STOPPED,
             manualDriveCommand = "STOP"
         )
@@ -83,7 +83,7 @@ class TcpTelemetryRepository : ITelemetryRepository {
     }
 
     override fun startAutonomous() {
-        sendRaw("START")
+        sendReliable("START")
         _telemetry.value = _telemetry.value.copy(isManualMode = false, state = RobotState.CRUISING)
         addLog("[Mod] START gönderildi.")
     }
@@ -252,6 +252,21 @@ class TcpTelemetryRepository : ITelemetryRepository {
                 } catch (e: Exception) {
                     addLog("[Wi-Fi] Komut gönderilemedi: ${e.message}")
                 }
+            }
+        }
+    }
+
+    private fun sendReliable(command: String) {
+        scope.launch {
+            repeat(3) { attempt ->
+                writeMutex.withLock {
+                    try {
+                        if (client.isOpen()) client.writeLine(command)
+                    } catch (e: Exception) {
+                        addLog("[Wi-Fi] Komut gönderilemedi: ${e.message}")
+                    }
+                }
+                if (attempt < 2) delay(70)
             }
         }
     }
