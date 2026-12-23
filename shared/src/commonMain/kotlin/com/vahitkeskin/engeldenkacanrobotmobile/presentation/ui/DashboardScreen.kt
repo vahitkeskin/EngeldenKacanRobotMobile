@@ -8,10 +8,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -54,6 +55,7 @@ fun DashboardScreen(
 
     val telemetry by repository.telemetry.collectAsState()
     val isConnected by repository.isConnected.collectAsState()
+    val scrollState = rememberScrollState()
 
     GlassBackground(colors = colors, isDark = isDark) {
         Column(
@@ -61,6 +63,7 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                .verticalScroll(scrollState)
                 .padding(horizontal = 18.dp)
                 .padding(top = 10.dp, bottom = OverlayActionClearance),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -107,10 +110,7 @@ fun DashboardScreen(
             RadarView(
                 telemetry = telemetry,
                 colors = colors,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .heightIn(min = 120.dp)
+                modifier = Modifier.fillMaxWidth()
             )
 
             Row(

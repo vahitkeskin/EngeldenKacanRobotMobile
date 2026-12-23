@@ -37,7 +37,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.isActive
@@ -105,54 +104,22 @@ fun RadarView(
         }
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .fillMaxHeight()
+            .aspectRatio(1f)
             .clip(RoundedCornerShape(22.dp))
             .background(colors.radarBg)
             .border(1.dp, colors.border, RoundedCornerShape(22.dp))
-            .padding(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
-        ) {
-            Text(
-                text = Strings.radarTitle,
-                color = colors.textPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                modifier = Modifier.weight(1f)
-            )
-            if (telemetry.hasSignal) {
-                if (telemetry.frontDistance in 1..399) {
-                    AnimatedCountText(
-                        value = telemetry.frontDistance,
-                        suffix = " cm",
-                        color = distanceColor(telemetry.frontDistance),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                } else {
-                    AnimatedSwapText(
-                        text = "∞",
-                        color = distanceColor(telemetry.frontDistance),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-
-        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val cx = size.width / 2
-                val cy = size.height - 8.dp.toPx()
-                val maxRadius = min(cx - 10.dp.toPx(), cy - 6.dp.toPx())
-                val now = frameTimeMs
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val inset = 3.dp.toPx()
+            val cx = size.width / 2f
+            val cy = size.height - inset
+            val dx = cx - inset
+            val dy = cy - inset
+            val maxRadius = sqrt(dx * dx + dy * dy)
+            val now = frameTimeMs
 
                 val rings = 5
                 for (i in 1..rings) {
@@ -319,19 +286,52 @@ fun RadarView(
                     center = Offset(cx, cy)
                 )
                 drawCircle(color = Color.White, radius = 2.5f, center = Offset(cx, cy))
-            }
+        }
 
-            if (!telemetry.hasSignal) {
-                Text(
-                    text = "[${Strings.noSignal.uppercase()}]",
-                    color = EKRobotColor.Status.Danger,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(bottom = 2.dp)
-                )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            Text(
+                text = Strings.radarTitle,
+                color = colors.textPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+            if (telemetry.hasSignal) {
+                if (telemetry.frontDistance in 1..399) {
+                    AnimatedCountText(
+                        value = telemetry.frontDistance,
+                        suffix = " cm",
+                        color = distanceColor(telemetry.frontDistance),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                } else {
+                    AnimatedSwapText(
+                        text = "∞",
+                        color = distanceColor(telemetry.frontDistance),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
+        }
+
+        if (!telemetry.hasSignal) {
+            Text(
+                text = "[${Strings.noSignal.uppercase()}]",
+                color = EKRobotColor.Status.Danger,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 14.dp, bottom = 12.dp)
+            )
         }
     }
 }
@@ -396,7 +396,7 @@ private fun RadarViewPreview() {
         RadarView(
             telemetry = sample,
             colors = AppColors.Dark,
-            modifier = Modifier.fillMaxWidth().height(228.dp)
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
