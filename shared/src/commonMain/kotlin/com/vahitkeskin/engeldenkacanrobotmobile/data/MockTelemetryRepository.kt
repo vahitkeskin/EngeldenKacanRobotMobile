@@ -239,17 +239,19 @@ class MockTelemetryRepository : ITelemetryRepository {
         }
     }
 
-    fun onRealPacketReceived(front: Int, angle: Int, stateCode: Int, left: Int, right: Int, vbat: Float = 7.84f, batPct: Int = 85, isChg: Boolean = false) {
+    fun onRealPacketReceived(front: Int, angle: Int, stateCode: Int, left: Int, right: Int, vbat: Float = 0f, batPct: Int = -1, isChg: Boolean = false) {
         if (!_isConnected.value) return
         simulationJob?.cancel() // Gerçek donanım paketi gelirse simülasyonu susturur
+        val valid = vbat >= 5.5f && batPct >= 0
         _telemetry.value = _telemetry.value.copy(
             frontDistance = front,
             servoAngle = angle,
             state = RobotState.fromCode(stateCode),
             leftDistance = left,
             rightDistance = right,
-            batteryVoltage = vbat,
-            batteryPercentage = batPct,
+            batteryVoltage = if (valid) vbat else 0f,
+            batteryPercentage = if (valid) batPct else -1,
+            batteryValid = valid,
             isCharging = isChg,
             hasSignal = true
         )

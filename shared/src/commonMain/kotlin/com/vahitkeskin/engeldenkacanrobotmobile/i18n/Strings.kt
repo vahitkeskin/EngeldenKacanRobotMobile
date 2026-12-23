@@ -102,6 +102,8 @@ object Strings {
     val batteryCharging: String get() = if (isTurkish()) "⚡ Şarj Oluyor" else "⚡ Charging"
     val batteryDischarging: String get() = if (isTurkish()) "🔋 Kullanımda (Deşarj)" else "🔋 In Use (Discharge)"
     val batteryCritical: String get() = if (isTurkish()) "🪫 Kritik Pil!" else "🪫 Low Battery!"
+    val batteryUsbPower: String get() = if (isTurkish()) "USB güç" else "USB power"
+    val batteryUnknown: String get() = if (isTurkish()) "Pil ölçümü yok" else "No battery reading"
     val batterySimToggle: String get() = if (isTurkish()) "Şarjı Simüle Et" else "Simulate Charge"
     val modeAutonomous: String get() = if (isTurkish()) "🤖 OTONOM" else "🤖 AUTO"
     val modeManual: String get() = if (isTurkish()) "🎮 MANUEL" else "🎮 MANUAL"

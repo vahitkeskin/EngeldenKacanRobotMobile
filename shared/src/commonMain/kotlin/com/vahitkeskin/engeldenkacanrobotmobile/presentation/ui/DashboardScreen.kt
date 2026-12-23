@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -74,7 +75,9 @@ fun DashboardScreen(
                         HeaderBatteryPill(
                             batteryPercentage = telemetry.batteryPercentage,
                             isCharging = telemetry.isCharging,
-                            colors = colors
+                            colors = colors,
+                            batteryValid = telemetry.batteryValid,
+                            isUsbPowered = telemetry.isUsbPowered
                         )
                         HeaderStatusBadge(
                             telemetryHasSignal = telemetry.hasSignal,
@@ -94,6 +97,11 @@ fun DashboardScreen(
                 onDisconnect = { repository.disconnect() }
             )
 
+            BatteryStatusCard(
+                telemetry = telemetry,
+                colors = colors
+            )
+
             DistanceHero(telemetry = telemetry, colors = colors, isDark = isDark)
 
             RadarView(
@@ -102,6 +110,7 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .heightIn(min = 120.dp)
             )
 
             Row(

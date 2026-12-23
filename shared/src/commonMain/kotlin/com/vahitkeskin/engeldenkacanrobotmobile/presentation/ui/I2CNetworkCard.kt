@@ -527,8 +527,9 @@ private fun I2CNetworkCardPreview() {
     val sampleTelemetry = RobotTelemetry(
         frontDistance = 42,
         servoAngle = 90,
-        batteryVoltage = 7.84f,
-        batteryPercentage = 85,
+        batteryVoltage = 0f,
+        batteryPercentage = -1,
+        batteryValid = false,
         isCharging = false,
         hasSignal = true
     )

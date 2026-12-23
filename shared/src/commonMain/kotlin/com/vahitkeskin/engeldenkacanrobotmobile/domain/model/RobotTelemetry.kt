@@ -52,10 +52,13 @@ data class RobotTelemetry(
     val rightDistance: Int = -1,
     val hasSignal: Boolean = false,
     val timestamp: Long = 0L,
-    // Batarya & Şarj Telemetrisi (2S 18650 Li-Ion: 6.4V - 8.4V)
-    val batteryVoltage: Float = 7.84f,
-    val batteryPercentage: Int = 85,
+    // Batarya & Şarj Telemetrisi (2S 18650 Li-Ion). Değerler yalnızca canlı ADC ölçümünden gelir.
+    val batteryVoltage: Float = 0f,
+    val batteryPercentage: Int = -1,
+    val batteryValid: Boolean = false,
     val isCharging: Boolean = false,
+    val isUsbPowered: Boolean = false,
+    val boardVoltage: Float = 0f,
     // Manuel Müdahale & Kumanda Durumu
     val isManualMode: Boolean = false,
     val manualDriveCommand: String = "STOP", // FORWARD, BACKWARD, LEFT, RIGHT, STOP
@@ -67,8 +70,8 @@ data class RobotTelemetry(
     val isWarning: Boolean get() = hasSignal && frontDistance in 16..30
     val isSafe: Boolean get() = hasSignal && frontDistance > 30
 
-    val isBatteryLow: Boolean get() = batteryPercentage <= 20
-    val isBatteryCritical: Boolean get() = batteryPercentage <= 10
+    val isBatteryLow: Boolean get() = batteryValid && batteryPercentage <= 20
+    val isBatteryCritical: Boolean get() = batteryValid && batteryPercentage <= 10
 
     val leftWheelState: WheelState get() {
         if (!hasSignal) return WheelState(0, WheelDirection.STOPPED)
@@ -139,9 +142,14 @@ data class RobotTelemetry(
         I2CRegisterEntry("0x03", "REG_ROBOT_STATE", "0x0${state.code} (${state.name})", if (Strings.isTurkish()) "Otonom / Manuel durum kodu" else "Autonomous / Manual state code"),
         I2CRegisterEntry("0x04", "REG_LEFT_DIST", if (leftDistance > 0) "$leftDistance cm" else "--", Strings.regLeftDistDesc),
         I2CRegisterEntry("0x05", "REG_RIGHT_DIST", if (rightDistance > 0) "$rightDistance cm" else "--", Strings.regRightDistDesc),
-        I2CRegisterEntry("0x06", "REG_BATTERY_VOLT", "${(batteryVoltage * 1000).toInt()} mV (${batteryVoltage}V)", if (Strings.isTurkish()) "2S Li-Ion analog okunan voltaj" else "2S Li-Ion analog read voltage"),
-        I2CRegisterEntry("0x07", "REG_BATTERY_PCT", "%$batteryPercentage", Strings.regBatterySocDesc),
-        I2CRegisterEntry("0x08", "REG_CHARGING_STATE", if (isCharging) Strings.regChargingCharging else Strings.regChargingDischarging, Strings.regChargingDesc),
+        I2CRegisterEntry("0x06", "REG_BATTERY_VOLT", if (batteryValid) "${(batteryVoltage * 1000).toInt()} mV (${batteryVoltage}V)" else "--", if (Strings.isTurkish()) "2S Li-Ion analog okunan voltaj" else "2S Li-Ion analog read voltage"),
+        I2CRegisterEntry("0x07", "REG_BATTERY_PCT", if (batteryValid) "%$batteryPercentage" else "--", Strings.regBatterySocDesc),
+        I2CRegisterEntry("0x08", "REG_CHARGING_STATE", when {
+            isCharging -> Strings.regChargingCharging
+            isUsbPowered -> Strings.batteryUsbPower
+            batteryValid -> Strings.regChargingDischarging
+            else -> "--"
+        }, Strings.regChargingDesc),
         I2CRegisterEntry("0x10", "REG_COMMAND", manualDriveCommand, Strings.regCommandDesc),
         I2CRegisterEntry("0xFF", "REG_FULL_TELEMETRY", "10B (CRC-8 OK)", Strings.regFullDesc)
     )

@@ -41,14 +41,17 @@ fun HeaderBatteryPill(
     batteryPercentage: Int,
     isCharging: Boolean,
     colors: AppColors,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    batteryValid: Boolean = true,
+    isUsbPowered: Boolean = false
 ) {
     val pct = batteryPercentage.coerceIn(0, 100)
     val batColor = when {
-        isCharging -> EKRobotColor.Status.Success // Yeşil (Şarj Oluyor)
-        pct <= 15 -> EKRobotColor.Status.Danger  // Kritik Kırmızı
-        pct <= 35 -> EKRobotColor.Status.Warning  // Uyarı Sarı
-        else -> EKRobotColor.Status.Success       // Güvenli Yeşil
+        isCharging || isUsbPowered -> EKRobotColor.Status.Success
+        !batteryValid -> colors.textMuted
+        pct <= 15 -> EKRobotColor.Status.Danger
+        pct <= 35 -> EKRobotColor.Status.Warning
+        else -> EKRobotColor.Status.Success
     }
 
     Box(
@@ -69,6 +72,13 @@ fun HeaderBatteryPill(
                     text = "⚡",
                     fontSize = 10.sp,
                     color = batColor
+                )
+            } else if (isUsbPowered && !batteryValid) {
+                Text(
+                    text = "USB",
+                    fontSize = 9.sp,
+                    color = batColor,
+                    fontWeight = FontWeight.Bold
                 )
             } else {
                 // Mikro Pil Vektörü (Kasa, Anot Ucu ve Seviye Barı)
@@ -100,7 +110,7 @@ fun HeaderBatteryPill(
                     // İç Doluluk Barı
                     val fillPad = 2.dp.toPx()
                     val maxFillW = bodyWidth - fillPad * 2f
-                    val actualFillW = (maxFillW * (pct / 100f)).coerceIn(1.5f, maxFillW)
+                    val actualFillW = if (!batteryValid || pct <= 0) 0f else (maxFillW * (pct / 100f)).coerceIn(1.5f, maxFillW)
                     drawRoundRect(
                         color = batColor,
                         topLeft = Offset(fillPad, fillPad),
@@ -110,14 +120,22 @@ fun HeaderBatteryPill(
                 }
             }
 
-            // Yüzde Metni (%85)
-            AnimatedCountText(
-                value = pct,
-                prefix = "%",
-                color = batColor,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.Bold
-            )
+            if (batteryValid) {
+                AnimatedCountText(
+                    value = pct,
+                    prefix = "%",
+                    color = batColor,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            } else {
+                Text(
+                    text = if (isUsbPowered) Strings.batteryUsbPower else "--",
+                    color = batColor,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -237,7 +255,9 @@ fun DashboardHeaderCard(
             HeaderBatteryPill(
                 batteryPercentage = telemetry.batteryPercentage,
                 isCharging = telemetry.isCharging,
-                colors = colors
+                colors = colors,
+                batteryValid = telemetry.batteryValid,
+                isUsbPowered = telemetry.isUsbPowered
             )
             HeaderStatusBadge(
                 telemetryHasSignal = telemetry.hasSignal,
@@ -298,7 +318,9 @@ fun Robot3DHeaderCard(
             HeaderBatteryPill(
                 batteryPercentage = telemetry.batteryPercentage,
                 isCharging = telemetry.isCharging,
-                colors = colors
+                colors = colors,
+                batteryValid = telemetry.batteryValid,
+                isUsbPowered = telemetry.isUsbPowered
             )
             HeaderStatusBadge(
                 telemetryHasSignal = telemetry.hasSignal,
@@ -369,7 +391,9 @@ fun ControllerHeaderCard(
             HeaderBatteryPill(
                 batteryPercentage = telemetry.batteryPercentage,
                 isCharging = telemetry.isCharging,
-                colors = colors
+                colors = colors,
+                batteryValid = telemetry.batteryValid,
+                isUsbPowered = telemetry.isUsbPowered
             )
 
             // ACİL FREN BUTONU
@@ -401,8 +425,9 @@ fun ControllerHeaderCard(
 private fun AppToolbarPreview() {
     val sample = RobotTelemetry(
         frontDistance = 35,
-        batteryPercentage = 85,
-        batteryVoltage = 7.84f,
+        batteryPercentage = -1,
+        batteryVoltage = 0f,
+        batteryValid = false,
         hasSignal = false
     )
     Column(

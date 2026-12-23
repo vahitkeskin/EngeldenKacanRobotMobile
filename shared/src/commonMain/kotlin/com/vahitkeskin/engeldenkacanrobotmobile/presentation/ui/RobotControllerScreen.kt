@@ -400,18 +400,34 @@ private fun CockpitHeader(
 @Composable
 fun BatteryStatusCard(
     telemetry: com.vahitkeskin.engeldenkacanrobotmobile.domain.model.RobotTelemetry,
-    colors: AppColors,
-    onToggleCharging: () -> Unit
+    colors: AppColors
 ) {
-    val pct = telemetry.batteryPercentage
+    val valid = telemetry.batteryValid
+    val pct = if (valid) telemetry.batteryPercentage.coerceIn(0, 100) else 0
     val volt = telemetry.batteryVoltage
     val isChg = telemetry.isCharging
+    val isUsb = telemetry.isUsbPowered
 
     val barColor = when {
-        isChg -> EKRobotColor.Status.Success
+        isChg || isUsb -> EKRobotColor.Status.Success
+        !valid -> colors.textMuted
         pct <= 15 -> EKRobotColor.Status.Danger
         pct <= 35 -> EKRobotColor.Status.Warning
         else -> EKRobotColor.Status.Success
+    }
+
+    val statusText = when {
+        isChg -> Strings.batteryCharging
+        isUsb && !valid -> Strings.batteryUsbPower
+        !valid -> Strings.batteryUnknown
+        pct <= 15 -> Strings.batteryCritical
+        else -> Strings.batteryDischarging
+    }
+
+    val metricText = when {
+        valid -> "%$pct (${volt} V / 8.4V)"
+        isUsb -> Strings.batteryUsbPower
+        else -> "--"
     }
 
     Box(
@@ -420,9 +436,9 @@ fun BatteryStatusCard(
             .clip(RoundedCornerShape(12.dp))
             .background(colors.bgSecondary)
             .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-            .padding(10.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -451,7 +467,7 @@ fun BatteryStatusCard(
                         .padding(horizontal = 7.dp, vertical = 3.dp)
                 ) {
                     AnimatedSwapText(
-                        text = if (isChg) Strings.batteryCharging else if (pct <= 15) Strings.batteryCritical else Strings.batteryDischarging,
+                        text = statusText,
                         color = barColor,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
@@ -485,27 +501,11 @@ fun BatteryStatusCard(
 
                 // Yüzde ve Voltaj Göstergesi
                 AnimatedSwapText(
-                    text = "%$pct ($volt V / 8.4V)",
+                    text = metricText,
                     color = colors.textPrimary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
-                )
-            }
-
-            // Simülasyon Butonu
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                Text(
-                    text = if (isChg) Strings.simChargeUnplug else Strings.simChargePlug,
-                    color = EKRobotColor.Brand.BluePrimary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .clickable(onClick = onToggleCharging)
-                        .padding(vertical = 2.dp, horizontal = 4.dp)
                 )
             }
         }

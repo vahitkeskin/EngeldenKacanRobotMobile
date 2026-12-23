@@ -224,9 +224,12 @@ class TcpTelemetryRepository : ITelemetryRepository {
         val state = extract(raw, "state")?.toIntOrNull() ?: 0
         val left = extract(raw, "left")?.toIntOrNull() ?: -1
         val right = extract(raw, "right")?.toIntOrNull() ?: -1
-        val vbat = extract(raw, "vbat")?.toFloatOrNull() ?: _telemetry.value.batteryVoltage
-        val bat = extract(raw, "bat")?.toIntOrNull() ?: _telemetry.value.batteryPercentage
+        val batOk = extract(raw, "bat_ok") == "1"
+        val vbat = extract(raw, "vbat")?.toFloatOrNull() ?: 0f
+        val bat = extract(raw, "bat")?.toIntOrNull() ?: -1
         val chg = extract(raw, "chg") == "1"
+        val usb = extract(raw, "usb") == "1"
+        val vcc = extract(raw, "vcc")?.toFloatOrNull() ?: 0f
         val current = _telemetry.value
         _telemetry.value = current.copy(
             frontDistance = front,
@@ -234,9 +237,12 @@ class TcpTelemetryRepository : ITelemetryRepository {
             state = RobotState.fromCode(state),
             leftDistance = left,
             rightDistance = right,
-            batteryVoltage = vbat,
-            batteryPercentage = bat,
+            batteryVoltage = if (batOk) vbat else 0f,
+            batteryPercentage = if (batOk) bat else -1,
+            batteryValid = batOk,
             isCharging = chg,
+            isUsbPowered = usb,
+            boardVoltage = vcc,
             hasSignal = true,
             timestamp = 0L,
             isManualMode = state == 3,

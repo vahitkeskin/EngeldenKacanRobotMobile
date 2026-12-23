@@ -337,9 +337,12 @@ fun RadarView(
 }
 
 private fun radarPlotRadius(distanceCm: Float, maxRadius: Float): Float {
+    if (maxRadius <= 0f) return 0f
     val clamped = distanceCm.coerceIn(2f, RADAR_RANGE_CM)
     val normalized = sqrt(clamped / RADAR_RANGE_CM)
-    return (maxRadius * normalized).coerceIn(maxRadius * 0.18f, maxRadius)
+    val minRadius = maxRadius * 0.18f
+    if (minRadius >= maxRadius) return maxRadius
+    return (maxRadius * normalized).coerceIn(minRadius, maxRadius)
 }
 
 private fun ingestSweep(
