@@ -31,6 +31,9 @@ class TcpTelemetryRepository : ITelemetryRepository {
     private val _isConnected = MutableStateFlow(false)
     override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
 
+    private val _esp32LogEnabled = MutableStateFlow(false)
+    override val esp32LogEnabled: StateFlow<Boolean> = _esp32LogEnabled.asStateFlow()
+
     private var readerJob: Job? = null
     private var reconnectJob: Job? = null
     private var lastTarget: String = DEFAULT_TARGET
@@ -181,9 +184,19 @@ class TcpTelemetryRepository : ITelemetryRepository {
         }
     }
 
+    override fun toggleEsp32Log() {
+        val enabled = !_esp32LogEnabled.value
+        _esp32LogEnabled.value = enabled
+        platformLog("ESP32", if (enabled) "logcat açık" else "logcat kapalı")
+    }
+
     private fun handleLine(line: String) {
         if (line.isEmpty()) return
-        platformLog("ESP32", line)
+        if (_esp32LogEnabled.value) {
+            beautifyJson(line).lineSequence().forEach { prettyLine ->
+                platformLog("ESP32", prettyLine)
+            }
+        }
         if (line.contains("\"wifi_status\"")) {
             addLog("[ESP32] $line")
             val ip = extract(line, "ip")
@@ -298,6 +311,53 @@ class TcpTelemetryRepository : ITelemetryRepository {
         if (logDisconnect && _isConnected.value) addLog("[Wi-Fi] Bağlantı kesildi.")
         _isConnected.value = false
         if (logDisconnect) _telemetry.value = RobotTelemetry.noSignal()
+    }
+
+    private fun beautifyJson(raw: String): String {
+        val trimmed = raw.trim()
+        if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return raw
+        val out = StringBuilder()
+        var indent = 0
+        var inString = false
+        var escape = false
+        for (ch in trimmed) {
+            when {
+                escape -> {
+                    out.append(ch)
+                    escape = false
+                }
+                ch == '\\' && inString -> {
+                    out.append(ch)
+                    escape = true
+                }
+                ch == '"' -> {
+                    inString = !inString
+                    out.append(ch)
+                }
+                inString -> out.append(ch)
+                ch == '{' || ch == '[' -> {
+                    out.append(ch)
+                    indent++
+                    out.append('\n')
+                    out.append("  ".repeat(indent))
+                }
+                ch == '}' || ch == ']' -> {
+                    indent = (indent - 1).coerceAtLeast(0)
+                    out.append('\n')
+                    out.append("  ".repeat(indent))
+                    out.append(ch)
+                }
+                ch == ',' -> {
+                    out.append(ch)
+                    out.append('\n')
+                    out.append("  ".repeat(indent))
+                }
+                ch == ':' -> out.append(": ")
+                ch.isWhitespace() -> Unit
+                else -> out.append(ch)
+            }
+        }
+        return out.toString()
     }
 
     private fun addLog(msg: String) {

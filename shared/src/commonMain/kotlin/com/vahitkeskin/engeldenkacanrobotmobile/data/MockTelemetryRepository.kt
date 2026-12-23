@@ -19,6 +19,9 @@ class MockTelemetryRepository : ITelemetryRepository {
     private val _isConnected = MutableStateFlow(false)
     override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
 
+    private val _esp32LogEnabled = MutableStateFlow(false)
+    override val esp32LogEnabled: StateFlow<Boolean> = _esp32LogEnabled.asStateFlow()
+
     private val repositoryScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private var simulationJob: Job? = null
     private var batteryJob: Job? = null
@@ -262,6 +265,10 @@ class MockTelemetryRepository : ITelemetryRepository {
         if (current.size > 40) current.removeAt(0)
         current.add(msg)
         _logs.value = current
+    }
+
+    override fun toggleEsp32Log() {
+        _esp32LogEnabled.value = !_esp32LogEnabled.value
     }
 
     override fun disconnect() {

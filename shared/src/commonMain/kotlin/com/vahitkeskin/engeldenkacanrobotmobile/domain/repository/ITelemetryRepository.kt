@@ -24,4 +24,7 @@ interface ITelemetryRepository {
 
     fun configureWifi(ssid: String, password: String) {}
     fun requestWifiStatus() {}
+
+    val esp32LogEnabled: StateFlow<Boolean>
+    fun toggleEsp32Log() {}
 }
