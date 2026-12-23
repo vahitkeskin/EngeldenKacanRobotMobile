@@ -22,7 +22,7 @@ enum class RobotState(val displayNameKey: String, val badgeColor: Color, val cod
 
     companion object {
         fun fromCode(code: Int): RobotState {
-            return entries.firstOrNull { it.code == code } ?: CRUISING
+            return entries.firstOrNull { it.code == code } ?: DISCONNECTED
         }
     }
 }

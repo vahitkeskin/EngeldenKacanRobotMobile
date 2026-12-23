@@ -103,7 +103,7 @@ fun DashboardScreen(
                 colors = colors,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(260.dp)
+                    .height(280.dp)
             )
 
             Row(

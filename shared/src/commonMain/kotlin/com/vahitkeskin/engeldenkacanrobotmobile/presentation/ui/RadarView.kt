@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -22,7 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,7 +44,7 @@ import kotlinx.coroutines.isActive
 
 private const val RADAR_RANGE_CM = 120f
 private const val RADAR_BINS = 181
-private const val PHOSPHOR_MS = 4500L
+private const val PHOSPHOR_MS = 8000L
 
 @Composable
 fun RadarView(
@@ -55,6 +58,8 @@ fun RadarView(
     var pingPhase by remember { mutableFloatStateOf(0f) }
     var beamAngle by remember { mutableFloatStateOf(telemetry.servoAngle.toFloat()) }
     var liveDistance by remember { mutableFloatStateOf(telemetry.frontDistance.toFloat()) }
+    var sweepDir by remember { mutableIntStateOf(1) }
+    var lastIngestAngle by remember { mutableIntStateOf(telemetry.servoAngle) }
 
     val latestTelemetry by rememberUpdatedState(telemetry)
 
@@ -76,17 +81,25 @@ fun RadarView(
                     return@withFrameMillis
                 }
                 wasLive = true
-                pingPhase = (pingPhase + dt * 0.85f) % 1f
+                pingPhase = (pingPhase + dt * 0.95f) % 1f
                 val targetAngle = current.servoAngle.toFloat().coerceIn(0f, 180f)
-                beamAngle += (targetAngle - beamAngle) * (dt * 10f).coerceAtMost(1f)
-                val targetDistance = current.frontDistance.toFloat()
-                liveDistance += (targetDistance - liveDistance) * (dt * 12f).coerceAtMost(1f)
-                ingestScan(scanDistances, scanTimes, current.servoAngle, current.frontDistance, now)
-                if (current.leftDistance in 2..399) {
-                    ingestScan(scanDistances, scanTimes, 160, current.leftDistance, now)
+                val previousBeam = beamAngle
+                beamAngle += (targetAngle - beamAngle) * (dt * 12f).coerceAtMost(1f)
+                if (abs(beamAngle - previousBeam) > 0.04f) {
+                    sweepDir = if (beamAngle >= previousBeam) 1 else -1
                 }
-                if (current.rightDistance in 2..399) {
-                    ingestScan(scanDistances, scanTimes, 20, current.rightDistance, now)
+                val targetDistance = current.frontDistance.toFloat()
+                liveDistance += (targetDistance - liveDistance) * (dt * 14f).coerceAtMost(1f)
+                if (current.servoAngle != lastIngestAngle || current.frontDistance > 0) {
+                    ingestSweep(
+                        scanDistances,
+                        scanTimes,
+                        lastIngestAngle,
+                        current.servoAngle,
+                        current.frontDistance,
+                        now
+                    )
+                    lastIngestAngle = current.servoAngle
                 }
             }
         }
@@ -155,50 +168,66 @@ fun RadarView(
                     )
                 }
 
-                drawCircle(
-                    color = if (telemetry.hasSignal) EKRobotColor.Status.Success else colors.textMuted,
-                    radius = 6f,
-                    center = Offset(cx, cy)
+                drawLine(
+                    color = colors.radarGrid,
+                    start = Offset(cx - maxRadius, cy),
+                    end = Offset(cx + maxRadius, cy),
+                    strokeWidth = 1.4f
                 )
-                drawCircle(color = Color.White, radius = 2.5f, center = Offset(cx, cy))
 
                 if (telemetry.hasSignal) {
+                    val contour = Path()
+                    var contourStarted = false
                     for (angle in 0 until RADAR_BINS) {
                         val dist = scanDistances[angle]
                         val age = now - scanTimes[angle]
-                        if (dist < 2f || dist >= 400f || scanTimes[angle] == 0L || age > PHOSPHOR_MS) continue
-                        val fade = (1f - age / PHOSPHOR_MS.toFloat()).coerceIn(0.12f, 1f)
+                        if (dist < 2f || dist >= 400f || scanTimes[angle] == 0L || age > PHOSPHOR_MS) {
+                            contourStarted = false
+                            continue
+                        }
+                        val fade = (1f - age / PHOSPHOR_MS.toFloat()).coerceIn(0.16f, 1f)
                         val rNorm = radarPlotRadius(dist, maxRadius)
                         val rad = angle * (PI / 180.0)
                         val obsX = cx + (rNorm * cos(rad)).toFloat()
                         val obsY = cy - (rNorm * sin(rad)).toFloat()
+                        if (!contourStarted) {
+                            contour.moveTo(obsX, obsY)
+                            contourStarted = true
+                        } else {
+                            contour.lineTo(obsX, obsY)
+                        }
                         val blipColor = distanceColor(dist.toInt())
                         drawCircle(
-                            color = blipColor.copy(alpha = 0.28f * fade),
-                            radius = 8f,
+                            color = blipColor.copy(alpha = 0.30f * fade),
+                            radius = 8.5f,
                             center = Offset(obsX, obsY)
                         )
                         drawCircle(
-                            color = blipColor.copy(alpha = 0.9f * fade),
+                            color = blipColor.copy(alpha = 0.95f * fade),
                             radius = 4.2f,
                             center = Offset(obsX, obsY)
                         )
                     }
+                    drawPath(
+                        path = contour,
+                        color = EKRobotColor.Status.Success.copy(alpha = 0.78f),
+                        style = Stroke(width = 3.0f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
 
                     val beamRad = beamAngle * (PI / 180.0)
                     val bx = cx + (maxRadius * cos(beamRad)).toFloat()
                     val by = cy - (maxRadius * sin(beamRad)).toFloat()
 
-                    for (trail in 1..7) {
-                        val trailAngle = (beamAngle - trail * 2.4f).coerceIn(0f, 180f)
+                    for (trail in 1..14) {
+                        val trailAngle = (beamAngle - sweepDir * trail * 1.8f).coerceIn(0f, 180f)
                         val trailRad = trailAngle * (PI / 180.0)
                         val tx = cx + (maxRadius * cos(trailRad)).toFloat()
                         val ty = cy - (maxRadius * sin(trailRad)).toFloat()
                         drawLine(
-                            color = EKRobotColor.Status.Success.copy(alpha = 0.16f / trail),
+                            color = EKRobotColor.Status.Success.copy(alpha = 0.20f / trail),
                             start = Offset(cx, cy),
                             end = Offset(tx, ty),
-                            strokeWidth = 5f,
+                            strokeWidth = 7f,
                             cap = StrokeCap.Round
                         )
                     }
@@ -207,27 +236,37 @@ fun RadarView(
                         color = EKRobotColor.Alpha.GreenGlass,
                         start = Offset(cx, cy),
                         end = Offset(bx, by),
-                        strokeWidth = 10f,
+                        strokeWidth = 11f,
                         cap = StrokeCap.Round
                     )
                     drawLine(
                         color = EKRobotColor.Status.SuccessLight,
                         start = Offset(cx, cy),
                         end = Offset(bx, by),
-                        strokeWidth = 2.4f,
+                        strokeWidth = 2.6f,
                         cap = StrokeCap.Round
+                    )
+
+                    val pingTravel = pingPhase * maxRadius
+                    val pingX = cx + (pingTravel * cos(beamRad)).toFloat()
+                    val pingY = cy - (pingTravel * sin(beamRad)).toFloat()
+                    drawCircle(
+                        color = EKRobotColor.Status.SuccessLight.copy(alpha = (1f - pingPhase) * 0.9f),
+                        radius = 4.5f,
+                        center = Offset(pingX, pingY)
                     )
 
                     val pingRadius = pingPhase * maxRadius
                     drawArc(
-                        color = EKRobotColor.Status.SuccessLight.copy(alpha = (1f - pingPhase) * 0.85f),
+                        color = EKRobotColor.Status.SuccessLight.copy(alpha = (1f - pingPhase) * 0.35f),
                         startAngle = 180f,
                         sweepAngle = 180f,
                         useCenter = false,
                         topLeft = Offset(cx - pingRadius, cy - pingRadius),
                         size = Size(pingRadius * 2f, pingRadius * 2f),
-                        style = Stroke(width = 3.2f)
+                        style = Stroke(width = 2.2f)
                     )
+
                     val liveHit = liveDistance in 2f..399f
                     if (liveHit) {
                         val rNorm = radarPlotRadius(liveDistance, maxRadius)
@@ -236,13 +275,13 @@ fun RadarView(
                         val pulse = 0.55f + 0.45f * abs(sin(pingPhase * PI.toFloat() * 2f))
                         val blipColor = distanceColor(liveDistance.toInt())
                         drawArc(
-                            color = blipColor.copy(alpha = 0.8f),
-                            startAngle = -beamAngle - 14f,
-                            sweepAngle = 28f,
+                            color = blipColor.copy(alpha = 0.85f),
+                            startAngle = -beamAngle - 12f,
+                            sweepAngle = 24f,
                             useCenter = false,
                             topLeft = Offset(cx - rNorm, cy - rNorm),
                             size = Size(rNorm * 2f, rNorm * 2f),
-                            style = Stroke(width = 4.2f, cap = StrokeCap.Round)
+                            style = Stroke(width = 4.4f, cap = StrokeCap.Round)
                         )
                         drawCircle(
                             color = blipColor.copy(alpha = 0.34f * pulse),
@@ -261,6 +300,13 @@ fun RadarView(
                         )
                     }
                 }
+
+                drawCircle(
+                    color = if (telemetry.hasSignal) EKRobotColor.Status.Success else colors.textMuted,
+                    radius = 6f,
+                    center = Offset(cx, cy)
+                )
+                drawCircle(color = Color.White, radius = 2.5f, center = Offset(cx, cy))
             }
 
             if (!telemetry.hasSignal) {
@@ -284,17 +330,29 @@ private fun radarPlotRadius(distanceCm: Float, maxRadius: Float): Float {
     return (maxRadius * normalized).coerceIn(maxRadius * 0.18f, maxRadius)
 }
 
-private fun ingestScan(
+private fun ingestSweep(
     distances: FloatArray,
     times: LongArray,
-    angle: Int,
+    fromAngle: Int,
+    toAngle: Int,
     distanceCm: Int,
     now: Long
 ) {
-    if (distanceCm <= 0) return
-    val bin = angle.coerceIn(0, 180)
-    distances[bin] = distanceCm.toFloat()
-    times[bin] = now
+    val start = fromAngle.coerceIn(0, 180)
+    val end = toAngle.coerceIn(0, 180)
+    val step = if (end >= start) 1 else -1
+    var angle = start
+    while (true) {
+        if (distanceCm <= 0 || distanceCm >= 400) {
+            distances[angle] = -1f
+            times[angle] = 0L
+        } else {
+            distances[angle] = distanceCm.toFloat()
+            times[angle] = now
+        }
+        if (angle == end) break
+        angle += step
+    }
 }
 
 private fun liveDistanceLabel(distanceCm: Int): String {

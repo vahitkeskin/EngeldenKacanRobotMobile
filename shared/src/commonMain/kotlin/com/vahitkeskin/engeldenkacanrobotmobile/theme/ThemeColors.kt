@@ -47,8 +47,8 @@ data class AppColors(
             textPrimary = Color(0xFF0F172A),
             textSecondary = Color(0xFF334155),
             textMuted = Color(0xFF64748B),
-            radarBg = Color(0xFFE8EEF6),
-            radarGrid = Color(0xFF7C8BA1),
+            radarBg = Color(0xFFD5E0EE),
+            radarGrid = Color(0xFF4B5C73),
             logBg = Color(0xFFF8FAFC),
             logText = Color(0xFF0F766E)
         )
