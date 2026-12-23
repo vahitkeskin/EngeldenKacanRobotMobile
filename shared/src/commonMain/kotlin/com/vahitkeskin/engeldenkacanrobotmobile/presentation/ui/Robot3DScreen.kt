@@ -364,7 +364,10 @@ fun Robot3DScreen(
                 .navigationBarsPadding()
                 .padding(bottom = if (landscapeChromeAlpha > 0.5f) 10.dp else OverlayNavClearance)
                 .padding(horizontal = 12.dp)
-                .padding(start = if (landscapeChromeAlpha > 0.5f) 156.dp else 0.dp)
+                .padding(
+                    start = if (landscapeChromeAlpha > 0.5f) 156.dp else 0.dp,
+                    end = if (landscapeChromeAlpha > 0.5f) 108.dp else 0.dp
+                )
                 .alpha(if (landscapeChromeAlpha > 0.5f) 1f else portraitChromeAlpha),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -406,7 +409,19 @@ fun Robot3DScreen(
                 )
             }
 
-            FloatingHardwareMetrics(telemetry, colors)
+            if (landscapeChromeAlpha <= 0.5f) {
+                FloatingHardwareMetrics(telemetry, colors)
+            }
+        }
+
+        if (landscapeChromeAlpha > 0.02f) {
+            LandscapeHardwareMetrics(
+                telemetry = telemetry,
+                colors = colors,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .alpha(landscapeChromeAlpha)
+            )
         }
     }
 }
@@ -695,55 +710,90 @@ private fun FloatingHardwareMetrics(
     telemetry: RobotTelemetry,
     colors: AppColors
 ) {
-    val leftState = telemetry.leftWheelState
-    val rightState = telemetry.rightWheelState
-
+    val metrics = hardwareMetricItems(telemetry, colors)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Sol Tekerlek
-        MiniMetricPill(
+        metrics.forEach { item ->
+            MiniMetricPill(
+                title = item.title,
+                value = item.value,
+                color = item.color,
+                colors = colors,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun LandscapeHardwareMetrics(
+    telemetry: RobotTelemetry,
+    colors: AppColors,
+    modifier: Modifier = Modifier
+) {
+    val metrics = hardwareMetricItems(telemetry, colors)
+    Column(
+        modifier = modifier
+            .padding(end = 10.dp)
+            .width(92.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        metrics.forEach { item ->
+            MiniMetricPill(
+                title = item.title,
+                value = item.value,
+                color = item.color,
+                colors = colors,
+                compact = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+private data class HardwareMetricItem(
+    val title: String,
+    val value: String,
+    val color: Color
+)
+
+private fun hardwareMetricItems(
+    telemetry: RobotTelemetry,
+    colors: AppColors
+): List<HardwareMetricItem> {
+    val leftState = telemetry.leftWheelState
+    val rightState = telemetry.rightWheelState
+    val distColor = when {
+        !telemetry.hasSignal -> colors.textMuted
+        telemetry.isDanger -> EKRobotColor.Status.Danger
+        telemetry.isWarning -> EKRobotColor.Status.Warning
+        else -> EKRobotColor.Status.Success
+    }
+    return listOf(
+        HardwareMetricItem(
             title = "🏎️ " + Strings.leftWheel,
             value = if (telemetry.hasSignal) "${leftState.direction.symbol} ${leftState.speedPwm}" else "--",
-            color = if (leftState.direction == WheelDirection.FORWARD) EKRobotColor.Status.Success else if (leftState.direction == WheelDirection.BACKWARD) EKRobotColor.Status.Danger else colors.textMuted,
-            colors = colors,
-            modifier = Modifier.weight(1f)
-        )
-
-        // Sağ Tekerlek
-        MiniMetricPill(
+            color = if (leftState.direction == WheelDirection.FORWARD) EKRobotColor.Status.Success else if (leftState.direction == WheelDirection.BACKWARD) EKRobotColor.Status.Danger else colors.textMuted
+        ),
+        HardwareMetricItem(
             title = "🏎️ " + Strings.rightWheel,
             value = if (telemetry.hasSignal) "${rightState.speedPwm} ${rightState.direction.symbol}" else "--",
-            color = if (rightState.direction == WheelDirection.FORWARD) EKRobotColor.Status.Success else if (rightState.direction == WheelDirection.BACKWARD) EKRobotColor.Status.Danger else colors.textMuted,
-            colors = colors,
-            modifier = Modifier.weight(1f)
-        )
-
-        // SG90 Servo
-        MiniMetricPill(
+            color = if (rightState.direction == WheelDirection.FORWARD) EKRobotColor.Status.Success else if (rightState.direction == WheelDirection.BACKWARD) EKRobotColor.Status.Danger else colors.textMuted
+        ),
+        HardwareMetricItem(
             title = "🔄 Servo",
             value = if (telemetry.hasSignal) "${telemetry.servoAngle}°" else "--°",
-            color = EKRobotColor.Brand.BlueLight,
-            colors = colors,
-            modifier = Modifier.weight(1f)
-        )
-
-        // HC-SR04 Sensör
-        val distColor = when {
-            !telemetry.hasSignal -> colors.textMuted
-            telemetry.isDanger -> EKRobotColor.Status.Danger
-            telemetry.isWarning -> EKRobotColor.Status.Warning
-            else -> EKRobotColor.Status.Success
-        }
-        MiniMetricPill(
+            color = EKRobotColor.Brand.BlueLight
+        ),
+        HardwareMetricItem(
             title = "🎯 HC-SR04",
             value = if (telemetry.hasSignal && telemetry.frontDistance > 0) "${telemetry.frontDistance}cm" else "--",
-            color = distColor,
-            colors = colors,
-            modifier = Modifier.weight(1f)
+            color = distColor
         )
-    }
+    )
 }
 
 @Composable
@@ -752,26 +802,30 @@ private fun MiniMetricPill(
     value: String,
     color: Color,
     colors: AppColors,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     Column(
         modifier = modifier
-            .background(colors.bgSecondary.copy(alpha = 0.96f), RoundedCornerShape(8.dp))
-            .border(1.dp, colors.border, RoundedCornerShape(8.dp))
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .background(colors.bgSecondary.copy(alpha = 0.96f), RoundedCornerShape(if (compact) 6.dp else 8.dp))
+            .border(1.dp, colors.border, RoundedCornerShape(if (compact) 6.dp else 8.dp))
+            .padding(
+                horizontal = if (compact) 4.dp else 6.dp,
+                vertical = if (compact) 3.dp else 6.dp
+            ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = title,
             color = colors.textMuted,
-            fontSize = 8.sp,
+            fontSize = if (compact) 7.sp else 8.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
         Text(
             text = value,
             color = color,
-            fontSize = 12.sp,
+            fontSize = if (compact) 10.sp else 12.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
@@ -792,7 +846,7 @@ private fun Robot3DScreenPreview() {
     )
 }
 
-@Preview(name = "Robot 3D Landscape", widthDp = 850, heightDp = 384)
+@Preview(name = "Robot 3D Landscape", widthDp = 850, heightDp = 384, showBackground = true)
 @Composable
 private fun Robot3DScreenLandscapePreview() {
     Robot3DScreen(
