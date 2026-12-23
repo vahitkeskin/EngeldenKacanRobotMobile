@@ -68,42 +68,41 @@ fun RobotControllerScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.bgPrimary)
-    ) {
+    GlassBackground(colors = colors, isDark = isDark) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(bottom = 96.dp) // BNV için en az 16.dp üzerinde güvenli taban mesafesi
+                .padding(bottom = 96.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1. ÜST BAŞLIK VE BATARYA DURUM ÇUBUĞU
-            CockpitHeader(
-                telemetry = telemetry,
-                isConnected = isConnected,
+            GlassTopBar(
+                title = Strings.navController,
+                subtitle = if (isConnected) Strings.statusLive else Strings.noSignal,
                 colors = colors,
-                onEmergencyBrake = {
-                    activeDriveDirection = "STOP"
-                    repository.emergencyStop()
+                isDark = isDark,
+                trailing = {
+                    GlassPillButton(
+                        text = Strings.btnStop,
+                        onClick = {
+                            activeDriveDirection = "STOP"
+                            repository.emergencyStop()
+                        },
+                        height = 40.dp,
+                        containerColor = EKRobotColor.Status.DangerDark,
+                        colors = colors,
+                        isDark = isDark
+                    )
                 }
-            )
-
-            // 2. BATARYA & ŞARJ YÖNETİM ROZETİ (Li-Ion 2S)
-            BatteryStatusCard(
-                telemetry = telemetry,
-                colors = colors,
-                onToggleCharging = { repository.toggleChargingSimulation() }
             )
 
             // 3. SÜRÜŞ MODU SEÇİCİ (OTONOM vs MANUEL)
             DrivingModeSelector(
                 isManual = telemetry.isManualMode,
                 colors = colors,
+                isDark = isDark,
                 onSelectMode = { isManual ->
                     repository.setManualMode(isManual)
                 }
@@ -118,9 +117,9 @@ fun RobotControllerScreen(
                 Box(
                     modifier = Modifier
                         .weight(1.1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.bgSecondary)
-                        .border(1.dp, colors.border, RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.72f))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp))
                         .padding(10.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -129,10 +128,10 @@ fun RobotControllerScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "🕹️ ${Strings.btnForward} / ${Strings.btnBackward}",
+                            text = Strings.btnForward,
                             color = colors.textMuted,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
                         )
 
                         // İLERİ BUTONU
@@ -234,18 +233,18 @@ fun RobotControllerScreen(
                 Column(
                     modifier = Modifier
                         .weight(0.9f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.bgSecondary)
-                        .border(1.dp, colors.border, RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.72f))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp))
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "📡 ${Strings.servoTitle}",
+                        text = Strings.servoTitle,
                         color = colors.textMuted,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
                     )
 
                     // Anlık Servo Açısı
@@ -303,9 +302,9 @@ fun RobotControllerScreen(
             // 5. MOTOR HIZ AYARI (PWM SLIDER & VİTES PRESETLERİ)
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = colors.bgSecondary),
-                shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.border)
+                colors = CardDefaults.cardColors(containerColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.72f)),
+                shape = RoundedCornerShape(22.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -361,39 +360,14 @@ fun RobotControllerScreen(
                 }
             }
 
-            // 6. EKSTRA DONANIM MÜDAHALE AKSİYONLARI (KORNA, ACİL DURMA, 3D GEÇİŞ)
-            Row(
+            GlassPillButton(
+                text = Strings.btnHorn,
+                onClick = { repository.triggerHorn() },
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = { repository.triggerHorn() },
-                    modifier = Modifier.weight(1f).height(42.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = EKRobotColor.Brand.PurpleAccent)
-                ) {
-                    Text(
-                        text = Strings.btnHorn,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-
-                Button(
-                    onClick = onNavigateTo3D,
-                    modifier = Modifier.weight(1f).height(42.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = EKRobotColor.Brand.BluePrimary)
-                ) {
-                    Text(
-                        text = Strings.viewRobotTwinBtn,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-            }
+                filled = false,
+                colors = colors,
+                isDark = isDark
+            )
         }
     }
 }
@@ -532,15 +506,16 @@ fun BatteryStatusCard(
 private fun DrivingModeSelector(
     isManual: Boolean,
     colors: AppColors,
+    isDark: Boolean,
     onSelectMode: (Boolean) -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(38.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(colors.bgSecondary)
-            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.72f))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(18.dp))
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {

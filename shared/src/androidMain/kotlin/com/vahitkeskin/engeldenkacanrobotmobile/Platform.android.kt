@@ -200,3 +200,21 @@ private fun prefixToSubnet(prefix: Int): String {
     val netmask = if (prefix == 0) 0 else (-1 shl (32 - prefix))
     return "${(netmask shr 24) and 0xff}.${(netmask shr 16) and 0xff}.${(netmask shr 8) and 0xff}.${netmask and 0xff}"
 }
+
+private fun uiPrefs() = AndroidContextHolder.context?.getSharedPreferences("ekrobot_ui", Context.MODE_PRIVATE)
+
+actual fun loadSavedThemeMode(): String = uiPrefs()?.getString("theme", "SYSTEM") ?: "SYSTEM"
+
+actual fun saveThemeMode(mode: String) {
+    uiPrefs()?.edit()?.putString("theme", mode)?.apply()
+}
+
+actual fun loadSavedLanguageMode(): String = uiPrefs()?.getString("language", "SYSTEM") ?: "SYSTEM"
+
+actual fun saveLanguageMode(mode: String) {
+    uiPrefs()?.edit()?.putString("language", mode)?.apply()
+}
+
+actual fun isSystemLanguageTurkish(): Boolean {
+    return java.util.Locale.getDefault().language.equals("tr", ignoreCase = true)
+}

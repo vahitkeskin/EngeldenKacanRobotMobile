@@ -34,3 +34,13 @@ expect fun requestConnectedWifiAccess()
  * Does not return placeholder labels such as "Wi-Fi (wlan0)".
  */
 expect suspend fun fetchConnectedWifiSsid(): String?
+
+expect fun loadSavedThemeMode(): String
+
+expect fun saveThemeMode(mode: String)
+
+expect fun loadSavedLanguageMode(): String
+
+expect fun saveLanguageMode(mode: String)
+
+expect fun isSystemLanguageTurkish(): Boolean

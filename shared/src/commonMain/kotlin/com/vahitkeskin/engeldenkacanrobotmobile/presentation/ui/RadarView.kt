@@ -94,10 +94,10 @@ fun RadarView(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.radarBg)
-            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-            .padding(12.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.radarBg.copy(alpha = 0.88f))
+            .border(1.dp, colors.border, RoundedCornerShape(22.dp))
+            .padding(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
@@ -107,10 +107,9 @@ fun RadarView(
             Text(
                 text = Strings.radarTitle,
                 color = colors.textPrimary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                minLines = 2,
-                maxLines = 2,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
             if (telemetry.hasSignal) {

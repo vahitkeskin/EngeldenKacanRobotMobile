@@ -192,9 +192,9 @@ fun DashboardHeaderCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.bgSecondary)
-            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.bgSecondary.copy(alpha = 0.72f))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -262,9 +262,9 @@ fun Robot3DHeaderCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(colors.bgSecondary.copy(alpha = 0.95f))
-            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.bgSecondary.copy(alpha = 0.78f))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
             .padding(horizontal = 9.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -273,53 +273,21 @@ fun Robot3DHeaderCard(
             modifier = Modifier.weight(1f, fill = false),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Geri Butonu (Kompakt ve şık)
-            Box(
-                modifier = Modifier
-                    .height(26.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(colors.bgPrimary)
-                    .border(0.6.dp, colors.border, RoundedCornerShape(6.dp))
-                    .clickable(onClick = onNavigateToTelemetry)
-                    .padding(horizontal = 7.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "⬅️ " + Strings.navTelemetry,
-                    color = colors.textPrimary,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-
-            Spacer(modifier = Modifier.width(7.dp))
-
             Box(
                 modifier = Modifier
                     .size(8.dp)
                     .clip(CircleShape)
                     .background(if (telemetry.hasSignal) EKRobotColor.Status.Success else EKRobotColor.Status.Danger)
             )
-            Spacer(modifier = Modifier.width(6.dp))
-            Column {
-                Text(
-                    text = "🤖 " + (if (Strings.isTurkish()) "3D Dijital İkiz" else "3D Digital Twin"),
-                    color = colors.textPrimary,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "UART • D21/D22",
-                    color = colors.textMuted,
-                    fontSize = 8.5.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (Strings.isTurkish()) "Robot 3D" else "Robot 3D",
+                color = colors.textPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
 
         Spacer(modifier = Modifier.width(8.dp))
@@ -356,9 +324,9 @@ fun ControllerHeaderCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.bgSecondary)
-            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.bgSecondary.copy(alpha = 0.72f))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically

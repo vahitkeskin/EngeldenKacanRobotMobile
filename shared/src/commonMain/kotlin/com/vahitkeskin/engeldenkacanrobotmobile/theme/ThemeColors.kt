@@ -3,7 +3,12 @@ package com.vahitkeskin.engeldenkacanrobotmobile.theme
 import androidx.compose.ui.graphics.Color
 
 enum class ThemeMode {
-    SYSTEM, DARK, LIGHT
+    SYSTEM, DARK, LIGHT;
+
+    companion object {
+        fun fromSaved(value: String): ThemeMode =
+            entries.firstOrNull { it.name == value } ?: SYSTEM
+    }
 }
 
 data class AppColors(
@@ -21,31 +26,31 @@ data class AppColors(
 ) {
     companion object {
         val Dark = AppColors(
-            bgPrimary = EKRobotColor.Theme.Dark.BgPrimary,
-            bgSecondary = EKRobotColor.Theme.Dark.BgSecondary,
-            bgCard = EKRobotColor.Theme.Dark.BgCard,
-            border = EKRobotColor.Theme.Dark.Border,
-            textPrimary = EKRobotColor.Theme.Dark.TextPrimary,
-            textSecondary = EKRobotColor.Theme.Dark.TextSecondary,
-            textMuted = EKRobotColor.Theme.Dark.TextMuted,
-            radarBg = EKRobotColor.Theme.Dark.BgPrimary,
-            radarGrid = EKRobotColor.Theme.Dark.Border,
-            logBg = EKRobotColor.Theme.Dark.LogBg,
-            logText = EKRobotColor.Theme.Dark.LogText
+            bgPrimary = Color(0xFF0B1220),
+            bgSecondary = Color(0xFF151D2E),
+            bgCard = Color(0xFF1A2438),
+            border = Color(0x33FFFFFF),
+            textPrimary = Color(0xFFF5F7FB),
+            textSecondary = Color(0xFFD1D9E6),
+            textMuted = Color(0xFF8B97AB),
+            radarBg = Color(0xFF101828),
+            radarGrid = Color(0xFF2A3A52),
+            logBg = Color(0xFF0A1018),
+            logText = Color(0xFF7DD3A8)
         )
 
         val Light = AppColors(
-            bgPrimary = EKRobotColor.Theme.Light.BgPrimary,
-            bgSecondary = EKRobotColor.Theme.Light.BgSecondary,
-            bgCard = EKRobotColor.Theme.Light.BgCard,
-            border = EKRobotColor.Theme.Light.Border,
-            textPrimary = EKRobotColor.Theme.Light.TextPrimary,
-            textSecondary = EKRobotColor.Theme.Light.TextSecondary,
-            textMuted = EKRobotColor.Theme.Light.TextMuted,
-            radarBg = EKRobotColor.Theme.Light.RadarBg,
-            radarGrid = EKRobotColor.Theme.Light.RadarGrid,
-            logBg = EKRobotColor.Theme.Light.LogBg,
-            logText = EKRobotColor.Theme.Light.LogText
+            bgPrimary = Color(0xFFE8EEF8),
+            bgSecondary = Color(0xFFF8FAFD),
+            bgCard = Color(0xFFFFFFFF),
+            border = Color(0x33000000),
+            textPrimary = Color(0xFF0F172A),
+            textSecondary = Color(0xFF334155),
+            textMuted = Color(0xFF64748B),
+            radarBg = Color(0xFFE8EEF6),
+            radarGrid = Color(0xFF7C8BA1),
+            logBg = Color(0xFFF8FAFC),
+            logText = Color(0xFF0F766E)
         )
     }
 }

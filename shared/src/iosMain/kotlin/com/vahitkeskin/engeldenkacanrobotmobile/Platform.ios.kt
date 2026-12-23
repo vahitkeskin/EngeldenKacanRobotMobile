@@ -70,3 +70,22 @@ private suspend fun fetchIosHotspotSsid(): String? = suspendCancellableCoroutine
         }
     }
 }
+
+actual fun loadSavedThemeMode(): String =
+    platform.Foundation.NSUserDefaults.standardUserDefaults.stringForKey("ekrobot_theme") ?: "SYSTEM"
+
+actual fun saveThemeMode(mode: String) {
+    platform.Foundation.NSUserDefaults.standardUserDefaults.setObject(mode, forKey = "ekrobot_theme")
+}
+
+actual fun loadSavedLanguageMode(): String =
+    platform.Foundation.NSUserDefaults.standardUserDefaults.stringForKey("ekrobot_language") ?: "SYSTEM"
+
+actual fun saveLanguageMode(mode: String) {
+    platform.Foundation.NSUserDefaults.standardUserDefaults.setObject(mode, forKey = "ekrobot_language")
+}
+
+actual fun isSystemLanguageTurkish(): Boolean {
+    val preferred = platform.Foundation.NSLocale.preferredLanguages.firstOrNull() as? String ?: "en"
+    return preferred.startsWith("tr", ignoreCase = true)
+}

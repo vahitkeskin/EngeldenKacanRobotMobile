@@ -5,15 +5,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 enum class LanguageMode {
-    SYSTEM, TR, EN
+    SYSTEM, TR, EN;
+
+    companion object {
+        fun fromSaved(value: String): LanguageMode =
+            entries.firstOrNull { it.name == value } ?: SYSTEM
+    }
 }
 
 object Strings {
     var currentLanguage: LanguageMode by mutableStateOf(LanguageMode.SYSTEM)
+    var systemLanguageTurkish: Boolean by mutableStateOf(true)
 
     fun isTurkish(): Boolean {
         return when (currentLanguage) {
-            LanguageMode.SYSTEM -> true
+            LanguageMode.SYSTEM -> systemLanguageTurkish
             LanguageMode.TR -> true
             LanguageMode.EN -> false
         }
@@ -21,14 +27,17 @@ object Strings {
 
     val appTitle: String get() = "EK Robot"
     val i2cBus: String get() = if (isTurkish()) "UART Köprü (D21/D22)" else "UART Bridge (D21/D22)"
-    val connect: String get() = if (isTurkish()) "Donanıma Bağlan" else "Connect Hardware"
-    val disconnect: String get() = if (isTurkish()) "Bağlantıyı Kes" else "Disconnect"
-    val radarTitle: String get() = if (isTurkish()) "ULTRASONİK RADAR TARAMASI" else "ULTRASONIC RADAR SWEEP"
-    val servoTitle: String get() = if (isTurkish()) "SERVO DÖNME AÇISI" else "SERVO ROTATION ANGLE"
-    val sensorTitle: String get() = if (isTurkish()) "HC-SR04 ULTRASONİK MESAFE SENSÖRÜ" else "HC-SR04 ULTRASONIC DISTANCE SENSOR"
+    val connect: String get() = if (isTurkish()) "Bağlan" else "Connect"
+    val disconnect: String get() = if (isTurkish()) "Kes" else "Disconnect"
+    val radarTitle: String get() = if (isTurkish()) "Radar" else "Radar"
+    val servoTitle: String get() = if (isTurkish()) "Servo" else "Servo"
+    val sensorTitle: String get() = if (isTurkish()) "Mesafe" else "Distance"
+    val homeSubtitle: String get() = if (isTurkish()) "Canlı telemetri" else "Live telemetry"
+    val connectionTitle: String get() = if (isTurkish()) "Bağlantı" else "Connection"
+    val connectionSetupHint: String get() = if (isTurkish()) "Robot Wi-Fi ayarları" else "Robot Wi-Fi setup"
     val center: String get() = if (isTurkish()) "MERKEZ" else "CENTER"
-    val rightScan: String get() = if (isTurkish()) "SAĞ TARAMA" else "RIGHT SCAN"
-    val leftScan: String get() = if (isTurkish()) "SOL TARAMA" else "LEFT SCAN"
+    val rightScan: String get() = if (isTurkish()) "Sağ" else "Right"
+    val leftScan: String get() = if (isTurkish()) "Sol" else "Left"
     val noSignal: String get() = if (isTurkish()) "Sinyal Yok" else "No Signal"
     val safeCorridor: String get() = if (isTurkish()) "🟢 GÜVENLİ" else "🟢 SAFE"
     val warningCorridor: String get() = if (isTurkish()) "🟡 DİKKAT" else "🟡 WARNING"
@@ -52,8 +61,8 @@ object Strings {
     val navSettings: String get() = if (isTurkish()) "Ayarlar" else "Settings"
 
     // Ayarlar Ekranı (Settings Screen)
-    val settingsTitle: String get() = if (isTurkish()) "AYARLAR" else "SETTINGS"
-    val settingsSubtitle: String get() = if (isTurkish()) "Tema, Dil & Sistem Tercihleri" else "Theme, Language & System Preferences"
+    val settingsTitle: String get() = if (isTurkish()) "Ayarlar" else "Settings"
+    val settingsSubtitle: String get() = if (isTurkish()) "Bağlantı ve görünüm" else "Connection and appearance"
     val sectionAppearance: String get() = if (isTurkish()) "GÖRÜNÜM & TEMA" else "APPEARANCE & THEME"
     val appearanceDesc: String get() = if (isTurkish()) "Arayüz rengini cihazınıza veya kişisel zevkinize göre ayarlayın" else "Customize interface colors to match your device or preference"
     val sectionLanguage: String get() = if (isTurkish()) "DİL SEÇİMİ" else "LANGUAGE PREFERENCE"
@@ -97,8 +106,8 @@ object Strings {
     val modeAutonomous: String get() = if (isTurkish()) "🤖 OTONOM" else "🤖 AUTO"
     val modeManual: String get() = if (isTurkish()) "🎮 MANUEL" else "🎮 MANUAL"
     val btnEmergencyStop: String get() = if (isTurkish()) "🛑 ACİL FREN" else "🛑 E-BRAKE"
-    val btnStart: String get() = if (isTurkish()) "▶ BAŞLAT" else "▶ START"
-    val btnStop: String get() = if (isTurkish()) "⏹ DURDUR" else "⏹ STOP"
+    val btnStart: String get() = if (isTurkish()) "Başlat" else "Start"
+    val btnStop: String get() = if (isTurkish()) "Durdur" else "Stop"
     val btnHorn: String get() = if (isTurkish()) "📢 KORNA" else "📢 HORN"
     val btnForward: String get() = if (isTurkish()) "İLERİ" else "FORWARD"
     val btnBackward: String get() = if (isTurkish()) "GERİ" else "BACKWARD"
@@ -186,7 +195,7 @@ object Strings {
     // 3D Ekranı Kontrolleri & Perspektifler & Jest İpuçları
     val hintTourActive: String get() = if (isTurkish()) "🎬 Sinematik Sonsuz Tur Aktif • Robot her açıdan sergileniyor (Durdurmak için ekrana dokunun)" else "🎬 Infinite 3D Tour Active • Robot showcased from all angles (Tap to stop)"
     val hint3dActive: String get() = if (isTurkish()) "🎮 3D Aktif: 👆 Tek Parmak: 360° Döndür • ✌️ İki Parmak: Gezin & Zoom • Çift Dokun: Sıfırla" else "🎮 3D Active: 👆 One Finger: 360° Orbit • ✌️ Two Fingers: Pan & Zoom • Double Tap: Reset"
-    val hint3dPassive: String get() = if (isTurkish()) "👆 Sayfa Kaydırma Modu: Ekranlar arası geçiş serbest (3D kontrol için '3D Aktif'e dokunun)" else "👆 Page Swipe Mode: Free screen navigation (Tap '3D Locked' to enable 3D)"
+    val hint3dPassive: String get() = if (isTurkish()) "3D kontrol için 3D Aktif'e dokunun" else "Tap 3D Active to control the model"
 
     // Robot FSM Durumları
     val stateCruising: String get() = if (isTurkish()) "OTONOM İLERLEME" else "CRUISING"

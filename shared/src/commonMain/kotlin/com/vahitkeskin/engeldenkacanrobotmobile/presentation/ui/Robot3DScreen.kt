@@ -266,7 +266,7 @@ fun Robot3DScreen(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            .background(colors.bgPrimary)
+            .background(Color.Transparent)
     ) {
         // 1. TAM EKRANI KAPLAYAN 3D VİEWPORT (Robot Tam Ortada ve Ekrana Hakim)
         Robot3DViewport(
@@ -398,9 +398,9 @@ private fun FloatingCameraBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.bgSecondary.copy(alpha = 0.94f))
-            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.bgSecondary.copy(alpha = 0.78f))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(22.dp))
             .padding(horizontal = 8.dp, vertical = 7.dp)
     ) {
         Column(

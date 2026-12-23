@@ -4,38 +4,54 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vahitkeskin.engeldenkacanrobotmobile.SetSystemBarsTheme
 import com.vahitkeskin.engeldenkacanrobotmobile.data.MockTelemetryRepository
+import com.vahitkeskin.engeldenkacanrobotmobile.data.TcpTelemetryRepository
 import com.vahitkeskin.engeldenkacanrobotmobile.domain.repository.ITelemetryRepository
+import com.vahitkeskin.engeldenkacanrobotmobile.fetchConnectedWifiSsid
 import com.vahitkeskin.engeldenkacanrobotmobile.i18n.LanguageMode
 import com.vahitkeskin.engeldenkacanrobotmobile.i18n.Strings
+import com.vahitkeskin.engeldenkacanrobotmobile.requestConnectedWifiAccess
 import com.vahitkeskin.engeldenkacanrobotmobile.theme.AppColors
 import com.vahitkeskin.engeldenkacanrobotmobile.theme.EKRobotColor
 import com.vahitkeskin.engeldenkacanrobotmobile.theme.ThemeMode
+import kotlinx.coroutines.delay
 
-/**
- * ⚙️ SettingsScreen
- * Kullanıcının uygulama temasını (Sistem / Koyu / Açık),
- * dil tercihlerini (Sistem / Türkçe / English), donanım haberleşme
- * mimarisini ve sistem bilgilerini yapılandırdığı merkezi ayarlar ekranı.
- */
 @Composable
 fun SettingsScreen(
     repository: ITelemetryRepository,
@@ -59,395 +75,214 @@ fun SettingsScreen(
     val isConnected by repository.isConnected.collectAsState()
     val scrollState = rememberScrollState()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.bgPrimary)
-    ) {
+    var robotTarget by remember { mutableStateOf(TcpTelemetryRepository.DEFAULT_TARGET) }
+    var wifiSsid by remember { mutableStateOf("") }
+    var wifiPass by remember { mutableStateOf("") }
+    var wifiSsidEditedByUser by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        requestConnectedWifiAccess()
+        repeat(40) {
+            if (wifiSsidEditedByUser) return@LaunchedEffect
+            val connectedSsid = fetchConnectedWifiSsid()
+            if (!connectedSsid.isNullOrBlank() && wifiSsid.isBlank()) {
+                wifiSsid = connectedSsid
+                return@LaunchedEffect
+            }
+            delay(500)
+        }
+    }
+
+    GlassBackground(colors = colors, isDark = isDark) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(bottom = 96.dp) // BNV için en az 16.dp üzerinde güvenli taban mesafesi
+                .padding(bottom = 96.dp)
                 .imePadding()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ==========================================
-            // 1. ÜST BAŞLIK KARTI (Header)
-            // ==========================================
-            DashboardHeaderCard(
-                telemetry = telemetry,
-                colors = colors
+            GlassTopBar(
+                title = Strings.settingsTitle,
+                subtitle = Strings.settingsSubtitle,
+                colors = colors,
+                isDark = isDark
             )
 
-            // AYARLAR BAŞLIK ROZETİ
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
+            GlassSectionLabel(Strings.connectionTitle, colors)
+            GlassCard(colors = colors, isDark = isDark, modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "⚙️ " + Strings.settingsTitle,
+                        text = if (isConnected) {
+                            val ip = telemetry.i2cInfo.ipAddress.ifBlank { robotTarget }
+                            val ssid = telemetry.i2cInfo.wifiSsid.ifBlank { "--" }
+                            "$ssid · $ip"
+                        } else {
+                            Strings.noSignal
+                        },
+                        color = if (isConnected) EKRobotColor.Status.Success else colors.textMuted,
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textPrimary,
-                        letterSpacing = 0.5.sp
+                        fontWeight = FontWeight.Medium
                     )
-                    Text(
-                        text = Strings.settingsSubtitle,
-                        fontSize = 11.sp,
-                        color = colors.textMuted
+                    GlassField(
+                        value = robotTarget,
+                        onValueChange = { robotTarget = it },
+                        label = "ESP32 IP:PORT",
+                        colors = colors
                     )
-                }
-            }
-
-            // ==========================================
-            // 2. GÖRÜNÜM & TEMA YAPILANDIRMASI
-            // ==========================================
-            SettingsSectionCard(
-                icon = "🎨",
-                title = Strings.sectionAppearance,
-                subtitle = Strings.appearanceDesc,
-                colors = colors
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ThemeOptionRow(
-                        icon = "💻",
-                        title = Strings.optSystem,
-                        desc = Strings.optSystemDesc,
-                        isSelected = themeMode == ThemeMode.SYSTEM,
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        GlassPillButton(
+                            text = if (isConnected) Strings.disconnect else Strings.connect,
+                            onClick = {
+                                if (isConnected) repository.disconnect() else repository.connect(robotTarget)
+                            },
+                            modifier = Modifier.weight(1f),
+                            containerColor = if (isConnected) EKRobotColor.Status.DangerDark else EKRobotColor.Brand.BluePrimary,
+                            colors = colors,
+                            isDark = isDark
+                        )
+                        GlassPillButton(
+                            text = "AP",
+                            onClick = {
+                                robotTarget = TcpTelemetryRepository.AP_TARGET
+                                repository.connect(TcpTelemetryRepository.AP_TARGET)
+                            },
+                            modifier = Modifier.weight(0.45f),
+                            filled = false,
+                            colors = colors,
+                            isDark = isDark
+                        )
+                    }
+                    GlassField(
+                        value = wifiSsid,
+                        onValueChange = {
+                            wifiSsidEditedByUser = true
+                            wifiSsid = it
+                        },
+                        label = Strings.wifiSsidLabel,
+                        colors = colors
+                    )
+                    GlassField(
+                        value = wifiPass,
+                        onValueChange = { wifiPass = it },
+                        label = if (Strings.isTurkish()) "Wi-Fi şifresi" else "Wi-Fi password",
                         colors = colors,
-                        onClick = { onThemeSelected(ThemeMode.SYSTEM) }
+                        password = true
                     )
-                    ThemeOptionRow(
-                        icon = "🌙",
-                        title = Strings.optDark,
-                        desc = Strings.optDarkDesc,
-                        isSelected = themeMode == ThemeMode.DARK,
+                    GlassPillButton(
+                        text = if (Strings.isTurkish()) "ESP32'ye kaydet" else "Save to ESP32",
+                        onClick = { repository.configureWifi(wifiSsid, wifiPass) },
+                        enabled = isConnected && wifiSsid.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = EKRobotColor.Status.Success,
                         colors = colors,
-                        onClick = { onThemeSelected(ThemeMode.DARK) }
-                    )
-                    ThemeOptionRow(
-                        icon = "☀️",
-                        title = Strings.optLight,
-                        desc = Strings.optLightDesc,
-                        isSelected = themeMode == ThemeMode.LIGHT,
-                        colors = colors,
-                        onClick = { onThemeSelected(ThemeMode.LIGHT) }
+                        isDark = isDark
                     )
                 }
             }
 
-            // ==========================================
-            // 3. DİL SEÇİMİ YAPILANDIRMASI
-            // ==========================================
-            SettingsSectionCard(
-                icon = "🌐",
-                title = Strings.sectionLanguage,
-                subtitle = Strings.languageDesc,
-                colors = colors
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LanguageOptionRow(
-                        flag = "🌐",
-                        title = Strings.optLangAuto,
-                        desc = Strings.optLangAutoDesc,
-                        isSelected = languageMode == LanguageMode.SYSTEM,
-                        colors = colors,
-                        onClick = { onLanguageSelected(LanguageMode.SYSTEM) }
-                    )
-                    LanguageOptionRow(
-                        flag = "🇹🇷",
-                        title = Strings.optLangTr,
-                        desc = Strings.optTrDesc,
-                        isSelected = languageMode == LanguageMode.TR,
-                        colors = colors,
-                        onClick = { onLanguageSelected(LanguageMode.TR) }
-                    )
-                    LanguageOptionRow(
-                        flag = "🇬🇧",
-                        title = Strings.optLangEn,
-                        desc = Strings.optEnDesc,
-                        isSelected = languageMode == LanguageMode.EN,
-                        colors = colors,
-                        onClick = { onLanguageSelected(LanguageMode.EN) }
-                    )
+            GlassSectionLabel(Strings.sectionAppearance, colors)
+            GlassCard(colors = colors, isDark = isDark, modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceRow(Strings.optSystem, themeMode == ThemeMode.SYSTEM, colors) { onThemeSelected(ThemeMode.SYSTEM) }
+                    ChoiceRow(Strings.optDark, themeMode == ThemeMode.DARK, colors) { onThemeSelected(ThemeMode.DARK) }
+                    ChoiceRow(Strings.optLight, themeMode == ThemeMode.LIGHT, colors) { onThemeSelected(ThemeMode.LIGHT) }
                 }
             }
 
-            // ==========================================
-            // 4. DONANIM & VERİYOLU BİLGİLERİ
-            // ==========================================
-            SettingsSectionCard(
-                icon = "🔌",
-                title = Strings.sectionHardwareInfo,
-                subtitle = "Arduino Uno R3 • UART D21/D22 • ESP32 Wi-Fi • L298N",
-                colors = colors
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    HardwareInfoRow(Strings.hwMcu, Strings.hwMcuDesc, colors)
-                    HardwareInfoRow(Strings.hwI2cBus, Strings.hwI2cDesc, colors)
-                    HardwareInfoRow(Strings.hwMotorDriver, Strings.hwMotorDesc, colors)
-                    HardwareInfoRow(Strings.hwSonar, Strings.hwSonarDesc, colors)
-                    HardwareInfoRow(Strings.hwServo, Strings.hwServoDesc, colors)
-                    HardwareInfoRow(Strings.hwPowerSupply, Strings.hwPowerDesc, colors)
+            GlassSectionLabel(Strings.sectionLanguage, colors)
+            GlassCard(colors = colors, isDark = isDark, modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceRow(Strings.optLangAuto, languageMode == LanguageMode.SYSTEM, colors) { onLanguageSelected(LanguageMode.SYSTEM) }
+                    ChoiceRow(Strings.optLangTr, languageMode == LanguageMode.TR, colors) { onLanguageSelected(LanguageMode.TR) }
+                    ChoiceRow(Strings.optLangEn, languageMode == LanguageMode.EN, colors) { onLanguageSelected(LanguageMode.EN) }
                 }
             }
 
-            // ==========================================
-            // 5. UYGULAMA HAKKINDA & GELİŞTİRİCİ
-            // ==========================================
-            SettingsSectionCard(
-                icon = "🤖",
-                title = Strings.sectionAppInfo,
-                subtitle = "EK Robot • Kotlin Multiplatform",
-                colors = colors
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    HardwareInfoRow(Strings.hwAppName, "EK Robot", colors)
-                    HardwareInfoRow(Strings.hwAppVersion, Strings.splashVersion, colors)
-                    HardwareInfoRow(Strings.hwArch, Strings.hwArchDesc, colors)
-                    HardwareInfoRow(Strings.hwPlatforms, Strings.hwPlatformsDesc, colors)
-                    HardwareInfoRow(Strings.hwDeveloper, Strings.splashDevelopedBy, colors)
+            GlassSectionLabel(Strings.sectionAppInfo, colors)
+            GlassCard(colors = colors, isDark = isDark, modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    InfoLine(Strings.hwAppVersion, Strings.splashVersion, colors)
+                    InfoLine(Strings.hwI2cBus, Strings.hwI2cDesc, colors)
+                    InfoLine(Strings.hwDeveloper, Strings.splashDevelopedBy, colors)
                 }
             }
 
-            // BNV için ek nefes alma boşluğu
-            Spacer(modifier = Modifier.height(36.dp))
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// YARDIMCI BİLEŞENLER
-// -------------------------------------------------------------
-
-@Composable
-private fun SettingsSectionCard(
-    icon: String,
-    title: String,
-    subtitle: String,
-    colors: AppColors,
-    content: @Composable () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.bgSecondary)
-            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(text = icon, fontSize = 14.sp)
-            Column {
-                Text(
-                    text = title,
-                    color = colors.textPrimary,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp
-                )
-                Text(
-                    text = subtitle,
-                    color = colors.textMuted,
-                    fontSize = 10.sp
-                )
-            }
-        }
-
-        content()
-    }
-}
-
-@Composable
-private fun ThemeOptionRow(
-    icon: String,
-    title: String,
-    desc: String,
-    isSelected: Boolean,
-    colors: AppColors,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) EKRobotColor.Brand.BluePrimary.copy(alpha = 0.12f) else colors.bgPrimary)
-            .border(
-                width = if (isSelected) 1.5.dp else 0.8.dp,
-                color = if (isSelected) EKRobotColor.Brand.BluePrimary else colors.border,
-                shape = RoundedCornerShape(8.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(text = icon, fontSize = 16.sp)
-                Column {
-                    Text(
-                        text = title,
-                        color = if (isSelected) colors.textPrimary else colors.textPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
-                    )
-                    Text(
-                        text = desc,
-                        color = colors.textMuted,
-                        fontSize = 10.sp
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(if (isSelected) EKRobotColor.Brand.BluePrimary else Color.Transparent)
-                    .border(
-                        1.5.dp,
-                        if (isSelected) EKRobotColor.Brand.BluePrimary else colors.border,
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(Color.White)
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
 @Composable
-private fun LanguageOptionRow(
-    flag: String,
-    title: String,
-    desc: String,
-    isSelected: Boolean,
-    colors: AppColors,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) EKRobotColor.Brand.BluePrimary.copy(alpha = 0.12f) else colors.bgPrimary)
-            .border(
-                width = if (isSelected) 1.5.dp else 0.8.dp,
-                color = if (isSelected) EKRobotColor.Brand.BluePrimary else colors.border,
-                shape = RoundedCornerShape(8.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(text = flag, fontSize = 16.sp)
-                Column {
-                    Text(
-                        text = title,
-                        color = colors.textPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
-                    )
-                    Text(
-                        text = desc,
-                        color = colors.textMuted,
-                        fontSize = 10.sp
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(if (isSelected) EKRobotColor.Brand.BluePrimary else Color.Transparent)
-                    .border(
-                        1.5.dp,
-                        if (isSelected) EKRobotColor.Brand.BluePrimary else colors.border,
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(Color.White)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HardwareInfoRow(
-    label: String,
+private fun GlassField(
     value: String,
-    colors: AppColors
+    onValueChange: (String) -> Unit,
+    label: String,
+    colors: AppColors,
+    password: Boolean = false
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        label = { Text(label, fontSize = 12.sp) },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = colors.textPrimary,
+            unfocusedTextColor = colors.textPrimary,
+            focusedLabelColor = colors.textMuted,
+            unfocusedLabelColor = colors.textMuted,
+            focusedBorderColor = EKRobotColor.Brand.BluePrimary,
+            unfocusedBorderColor = colors.border,
+            cursorColor = EKRobotColor.Brand.BluePrimary
+        )
+    )
+}
+
+@Composable
+private fun ChoiceRow(
+    title: String,
+    selected: Boolean,
+    colors: AppColors,
+    onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
-            .background(colors.bgPrimary.copy(alpha = 0.6f))
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) EKRobotColor.Brand.BluePrimary.copy(alpha = 0.14f) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = label,
-            fontSize = 10.5.sp,
-            color = colors.textMuted,
-            fontWeight = FontWeight.Medium
-        )
-        Text(
-            text = value,
-            fontSize = 10.5.sp,
+            text = title,
             color = colors.textPrimary,
-            fontWeight = FontWeight.SemiBold
+            fontSize = 15.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+        )
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(if (selected) EKRobotColor.Brand.BluePrimary else Color.Transparent)
+                .border(1.5.dp, if (selected) EKRobotColor.Brand.BluePrimary else colors.border, CircleShape)
         )
     }
 }
 
-// ==========================================
-// COMPOSE PREVIEW
-// ==========================================
+@Composable
+private fun InfoLine(label: String, value: String, colors: AppColors) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = colors.textMuted, fontSize = 13.sp)
+        Text(value, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
 @Preview
 @Composable
 private fun SettingsScreenPreview() {

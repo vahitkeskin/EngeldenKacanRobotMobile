@@ -68,3 +68,20 @@ actual fun getRealNetworkInfo(): RealNetworkInfo {
         signalLevel = if (isConnected) "Ethernet / Wi-Fi" else "--"
     )
 }
+
+private fun uiPrefs() = java.util.prefs.Preferences.userRoot().node("ekrobot_ui")
+
+actual fun loadSavedThemeMode(): String = uiPrefs().get("theme", "SYSTEM")
+
+actual fun saveThemeMode(mode: String) {
+    uiPrefs().put("theme", mode)
+}
+
+actual fun loadSavedLanguageMode(): String = uiPrefs().get("language", "SYSTEM")
+
+actual fun saveLanguageMode(mode: String) {
+    uiPrefs().put("language", mode)
+}
+
+actual fun isSystemLanguageTurkish(): Boolean =
+    java.util.Locale.getDefault().language.equals("tr", ignoreCase = true)
