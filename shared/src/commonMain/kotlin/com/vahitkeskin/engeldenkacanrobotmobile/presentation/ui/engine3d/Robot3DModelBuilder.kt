@@ -43,20 +43,11 @@ object Robot3DModelBuilder {
         val chassisLayer = 2
         val topLayer = if (isLookingFromAbove) 3 else 1
 
-        // Yatay Eksen (Yaw) ve Yan Profil Fiziksel Bariyer:
-        // Robot X ekseninde -72 (Sol Tekerlek) ve +72 (Sağ Tekerlek) genişliğindedir.
-        // Ahşap şasi ise merkezde -65 ile +65 arasında katı bir fiziksel bariyer oluşturur.
-        // Kullanıcı İsteği: "fizik kurallarına göre yandan baktığımda tekerlerinde görünmemesi gerekiyor çünkü yanda tahta varken bakıyorum, kısaca tahtanın olduğu her açıda tahtanın arkasında kalan kısım görünmesin"
+        // Yatay Eksen (Yaw): karşı taraftaki tekerlek şasinin arkasında kalır,
+        // ama jant ve lastik şasinin üstünden, altından ve yuvasından görünmeye devam eder.
+        // Tekerleği tamamen silmek yan bakışta modeli bozar.
         val yawRad = cameraYaw * (kotlin.math.PI.toFloat() / 180f)
         val sinYaw = kotlin.math.sin(yawRad)
-
-        // Yan profil bakış açısı kontrolü (pitch < 45° ve |sinYaw| > 0.72 - yaklaşık 46° ile 134° arası tam yan cephe):
-        // Kamera sağdayken (Sağ görünüm): Karşıdaki sol tekerlek ahşap gövdenin arkasında kalır -> Tamamen gizlenir!
-        // Kamera soldayken (Sol görünüm): Karşıdaki sağ tekerlek ahşap gövdenin arkasında kalır -> Tamamen gizlenir!
-        // Kuşbakışı (pitch >= 45°) veya ön/arka bakışta her iki tekerlek de iki yanda temizce görünür.
-        val isSideView = cameraPitch < 45f && cameraPitch > -45f
-        val isRightSide = isSideView && sinYaw > 0.72f
-        val isLeftSide = isSideView && sinYaw < -0.72f
 
         val leftWheelLayer = if (sinYaw > 0.05f) 1 else 3
         val rightWheelLayer = if (sinYaw < -0.05f) 1 else 3
@@ -101,28 +92,24 @@ object Robot3DModelBuilder {
         }
 
         // 6. Sol ve Sağ 32-Segment Yuvarlak Lastikler ve Sarı TT Jantlar
-        if (!isRightSide) {
-            val leftPolys = ArrayList<Polygon3D>(80)
-            LeftWheel3D.build(
-                polygons = leftPolys,
-                direction = telemetry.leftWheelState.direction,
-                phase = leftWheelPhase
-            )
-            for (p in leftPolys) {
-                polygons.add(p.copy(renderLayer = leftWheelLayer))
-            }
+        val leftPolys = ArrayList<Polygon3D>(80)
+        LeftWheel3D.build(
+            polygons = leftPolys,
+            direction = telemetry.leftWheelState.direction,
+            phase = leftWheelPhase
+        )
+        for (p in leftPolys) {
+            polygons.add(p.copy(renderLayer = leftWheelLayer))
         }
 
-        if (!isLeftSide) {
-            val rightPolys = ArrayList<Polygon3D>(80)
-            RightWheel3D.build(
-                polygons = rightPolys,
-                direction = telemetry.rightWheelState.direction,
-                phase = rightWheelPhase
-            )
-            for (p in rightPolys) {
-                polygons.add(p.copy(renderLayer = rightWheelLayer))
-            }
+        val rightPolys = ArrayList<Polygon3D>(80)
+        RightWheel3D.build(
+            polygons = rightPolys,
+            direction = telemetry.rightWheelState.direction,
+            phase = rightWheelPhase
+        )
+        for (p in rightPolys) {
+            polygons.add(p.copy(renderLayer = rightWheelLayer))
         }
 
         return polygons
