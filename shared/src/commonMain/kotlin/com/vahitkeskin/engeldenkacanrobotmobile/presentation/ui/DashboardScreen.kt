@@ -158,7 +158,7 @@ fun DashboardScreen(
                 DistanceHero(telemetry = telemetry, colors = colors, isDark = isDark)
 
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val radarCardHeight = 42.dp + (maxWidth / 2) + 18.dp
+                    val radarCardHeight = 42.dp + 16.dp + (maxWidth / 2) + 20.dp
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -206,6 +206,7 @@ fun DashboardScreen(
                     showExpandButton = fullscreenProgress < 0.2f,
                     showCollapseButton = fullscreenProgress > 0.8f,
                     showDistanceReading = fullscreenProgress > 0.8f,
+                    rangeCm = lerp(100f, 400f, fullscreenProgress),
                     onExpand = onRadarExpand,
                     onCollapse = onRadarCollapse,
                     modifier = Modifier

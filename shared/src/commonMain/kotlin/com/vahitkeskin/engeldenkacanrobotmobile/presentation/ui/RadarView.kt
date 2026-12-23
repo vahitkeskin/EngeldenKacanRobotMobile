@@ -46,8 +46,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.isActive
 
-private const val RADAR_RANGE_CM = 400f
-private const val RADAR_RING_STEP_CM = 50
+private const val RADAR_RANGE_PORTRAIT_CM = 100f
+private const val RADAR_RANGE_LANDSCAPE_CM = 400f
 private const val RADAR_BINS = 181
 private const val PHOSPHOR_MS = 8000L
 private const val SIREN_DISTANCE_CM = 5
@@ -65,6 +65,7 @@ fun RadarView(
     showExpandButton: Boolean = false,
     showCollapseButton: Boolean = false,
     showDistanceReading: Boolean = false,
+    rangeCm: Float = RADAR_RANGE_PORTRAIT_CM,
     onExpand: () -> Unit = {},
     onCollapse: () -> Unit = {}
 ) {
@@ -141,9 +142,13 @@ fun RadarView(
             )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val topReserve = if (fullscreen) 58.dp.toPx() else 42.dp.toPx()
-            val bottomReserve = 18.dp.toPx()
-            val sideInset = 6.dp.toPx()
+            val displayRangeCm = rangeCm.coerceIn(RADAR_RANGE_PORTRAIT_CM, RADAR_RANGE_LANDSCAPE_CM)
+            val ringStepCm = if (displayRangeCm <= 150f) 20 else 50
+            val ringLabelEveryCm = if (displayRangeCm <= 150f) 20 else 100
+            val anglePad = 16.dp.toPx()
+            val topReserve = (if (fullscreen) 58.dp else 42.dp).toPx() + anglePad
+            val bottomReserve = 20.dp.toPx()
+            val sideInset = 18.dp.toPx()
             val cx = size.width / 2f
             val cy = size.height - bottomReserve
             val maxRadius = minOf(cx - sideInset, cy - topReserve).coerceAtLeast(1f)
@@ -154,11 +159,16 @@ fun RadarView(
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold
             )
+            val angleLabelStyle = TextStyle(
+                color = radarAccent,
+                fontSize = if (fullscreen) 10.sp else 8.sp,
+                fontWeight = FontWeight.Bold
+            )
 
-            var ringCm = RADAR_RING_STEP_CM
-            while (ringCm <= RADAR_RANGE_CM.toInt()) {
-                val r = maxRadius * (ringCm / RADAR_RANGE_CM)
-                val major = ringCm % 100 == 0
+            var ringCm = ringStepCm
+            while (ringCm <= displayRangeCm.toInt()) {
+                val r = maxRadius * (ringCm / displayRangeCm)
+                val major = ringCm % ringLabelEveryCm == 0
                 drawArc(
                     color = gridColor.copy(alpha = if (major) 0.95f else 0.45f),
                     startAngle = 180f,
@@ -178,7 +188,7 @@ fun RadarView(
                         )
                     )
                 }
-                ringCm += RADAR_RING_STEP_CM
+                ringCm += ringStepCm
             }
 
             for (a in 0..180 step 30) {
@@ -200,18 +210,53 @@ fun RadarView(
                 strokeWidth = 2.2f
             )
 
+            for (angle in 0..180) {
+                val rad = angle * (PI / 180.0)
+                val major = angle % 10 == 0
+                val mid = angle % 5 == 0
+                val tick = when {
+                    major -> 9.dp.toPx()
+                    mid -> 6.dp.toPx()
+                    else -> 3.2.dp.toPx()
+                }
+                val innerX = cx + (maxRadius * cos(rad)).toFloat()
+                val innerY = cy - (maxRadius * sin(rad)).toFloat()
+                val outerX = cx + ((maxRadius + tick) * cos(rad)).toFloat()
+                val outerY = cy - ((maxRadius + tick) * sin(rad)).toFloat()
+                drawLine(
+                    color = gridColor.copy(alpha = if (major) 1f else if (mid) 0.8f else 0.45f),
+                    start = Offset(innerX, innerY),
+                    end = Offset(outerX, outerY),
+                    strokeWidth = if (major) 1.8f else if (mid) 1.3f else 0.9f,
+                    cap = StrokeCap.Round
+                )
+                if (angle % 5 == 0) {
+                    val label = textMeasurer.measure("$angle", angleLabelStyle)
+                    val labelRadius = maxRadius + 13.dp.toPx()
+                    val lx = cx + (labelRadius * cos(rad)).toFloat() - label.size.width / 2f
+                    val ly = cy - (labelRadius * sin(rad)).toFloat() - label.size.height / 2f
+                    drawText(
+                        textLayoutResult = label,
+                        topLeft = Offset(
+                            lx.coerceIn(2.dp.toPx(), size.width - label.size.width - 2.dp.toPx()),
+                            ly.coerceIn(2.dp.toPx(), size.height - label.size.height - 2.dp.toPx())
+                        )
+                    )
+                }
+            }
+
             if (telemetry.hasSignal) {
                 val contour = Path()
                 var contourStarted = false
                 for (angle in 0 until RADAR_BINS) {
                     val dist = scanDistances[angle]
                     val age = now - scanTimes[angle]
-                    if (dist < 2f || dist > RADAR_RANGE_CM || scanTimes[angle] == 0L || age > PHOSPHOR_MS) {
+                    if (dist < 2f || dist > RADAR_RANGE_LANDSCAPE_CM || scanTimes[angle] == 0L || age > PHOSPHOR_MS) {
                         contourStarted = false
                         continue
                     }
                     val fade = (1f - age / PHOSPHOR_MS.toFloat()).coerceIn(0.16f, 1f)
-                    val rNorm = radarPlotRadius(dist, maxRadius)
+                    val rNorm = radarPlotRadius(dist, maxRadius, displayRangeCm)
                     val rad = angle * (PI / 180.0)
                     val obsX = cx + (rNorm * cos(rad)).toFloat()
                     val obsY = cy - (rNorm * sin(rad)).toFloat()
@@ -264,9 +309,9 @@ fun RadarView(
                     cap = StrokeCap.Round
                 )
 
-                val liveHit = liveDistance in 2f..RADAR_RANGE_CM
+                val liveHit = liveDistance in 2f..RADAR_RANGE_LANDSCAPE_CM
                 if (liveHit) {
-                    val rNorm = radarPlotRadius(liveDistance, maxRadius)
+                    val rNorm = radarPlotRadius(liveDistance, maxRadius, displayRangeCm)
                     val obsX = cx + (rNorm * cos(beamRad)).toFloat()
                     val obsY = cy - (rNorm * sin(beamRad)).toFloat()
                     val pulse = 0.55f + 0.45f * abs(sin(pingPhase * PI.toFloat() * 2f))
@@ -289,25 +334,6 @@ fun RadarView(
                 center = Offset(cx, cy)
             )
 
-            if (telemetry.hasSignal) {
-                val angleText = if (Strings.isTurkish()) {
-                    "Açı: ${telemetry.servoAngle}"
-                } else {
-                    "Angle: ${telemetry.servoAngle}"
-                }
-                val angleLayout = textMeasurer.measure(
-                    angleText,
-                    TextStyle(
-                        color = radarAccent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-                drawText(
-                    textLayoutResult = angleLayout,
-                    topLeft = Offset(12.dp.toPx(), size.height - angleLayout.size.height - 8.dp.toPx())
-                )
-            }
         }
 
         Row(
@@ -332,6 +358,19 @@ fun RadarView(
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
+            if (telemetry.hasSignal) {
+                Text(
+                    text = if (Strings.isTurkish()) {
+                        "Açı: ${telemetry.servoAngle}°"
+                    } else {
+                        "Angle: ${telemetry.servoAngle}°"
+                    },
+                    color = radarAccent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+            }
             if (showDistanceReading && telemetry.hasSignal) {
                 if (telemetry.frontDistance in 1..400) {
                     Row(
@@ -427,10 +466,10 @@ private fun RadarModeButton(
     }
 }
 
-private fun radarPlotRadius(distanceCm: Float, maxRadius: Float): Float {
+private fun radarPlotRadius(distanceCm: Float, maxRadius: Float, rangeCm: Float): Float {
     if (maxRadius <= 0f) return 0f
-    val clamped = distanceCm.coerceIn(2f, RADAR_RANGE_CM)
-    return maxRadius * (clamped / RADAR_RANGE_CM)
+    val clamped = distanceCm.coerceIn(2f, rangeCm)
+    return maxRadius * (clamped / rangeCm)
 }
 
 private fun ingestSweep(
@@ -478,6 +517,7 @@ private fun RadarViewPreview() {
             colors = AppColors.Dark,
             square = false,
             showExpandButton = true,
+            rangeCm = 100f,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(220.dp)
