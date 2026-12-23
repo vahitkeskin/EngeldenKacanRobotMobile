@@ -230,7 +230,7 @@ fun RadarView(
                     strokeWidth = if (major) 1.8f else if (mid) 1.3f else 0.9f,
                     cap = StrokeCap.Round
                 )
-                if (angle % 5 == 0) {
+                if (angle % 10 == 0) {
                     val label = textMeasurer.measure("$angle", angleLabelStyle)
                     val labelRadius = maxRadius + 13.dp.toPx()
                     val lx = cx + (labelRadius * cos(rad)).toFloat() - label.size.width / 2f
