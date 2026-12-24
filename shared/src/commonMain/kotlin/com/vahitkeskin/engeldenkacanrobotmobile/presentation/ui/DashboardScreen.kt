@@ -139,7 +139,7 @@ fun DashboardScreen(
                     .navigationBarsPadding()
                     .verticalScroll(scrollState)
                     .padding(horizontal = 18.dp)
-                    .padding(top = 10.dp, bottom = OverlayActionClearance)
+                    .padding(top = 10.dp, bottom = OverlayNavClearance)
                     .alpha(portraitChromeAlpha),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -173,6 +173,14 @@ fun DashboardScreen(
                     isDark = isDark,
                     onConnect = { repository.connect(TcpTelemetryRepository.AUTO_TARGET) },
                     onDisconnect = { repository.disconnect() }
+                )
+
+                DriveActionBar(
+                    isConnected = isConnected || telemetry.hasSignal,
+                    colors = colors,
+                    isDark = isDark,
+                    onStart = { repository.startAutonomous() },
+                    onStop = { repository.emergencyStop() }
                 )
 
                 BatteryStatusCard(
@@ -228,22 +236,6 @@ fun DashboardScreen(
 
             if (!radarDocked && (radarSlotW > 1f || radarFullscreen || fullscreenProgress > 0f)) {
                 radarMovable()
-            }
-
-            if (portraitChromeAlpha > 0.02f) {
-                DriveActionBar(
-                    isConnected = isConnected || telemetry.hasSignal,
-                    colors = colors,
-                    isDark = isDark,
-                    onStart = { repository.startAutonomous() },
-                    onStop = { repository.emergencyStop() },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(horizontal = 18.dp)
-                        .padding(bottom = OverlayNavClearance)
-                        .alpha(portraitChromeAlpha)
-                )
             }
         }
     }
@@ -433,13 +425,14 @@ private fun DriveActionBar(
     onStop: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    GlassCard(colors = colors, isDark = isDark, modifier = modifier.fillMaxWidth(), corner = 28.dp) {
+    GlassCard(colors = colors, isDark = isDark, modifier = modifier.fillMaxWidth(), corner = GlassCornerSmall) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             GlassPillButton(
                 text = Strings.btnStart,
                 onClick = onStart,
                 enabled = isConnected,
                 modifier = Modifier.weight(1f),
+                height = 44.dp,
                 containerColor = EKRobotColor.Status.Success,
                 colors = colors,
                 isDark = isDark
@@ -449,6 +442,7 @@ private fun DriveActionBar(
                 onClick = onStop,
                 enabled = isConnected,
                 modifier = Modifier.weight(1f),
+                height = 44.dp,
                 containerColor = EKRobotColor.Status.DangerDark,
                 colors = colors,
                 isDark = isDark

@@ -43,7 +43,6 @@ import com.vahitkeskin.engeldenkacanrobotmobile.theme.EKRobotColor
 val GlassCorner = 22.dp
 val GlassCornerSmall = 16.dp
 val OverlayNavClearance = 92.dp
-val OverlayActionClearance = 186.dp
 
 @Composable
 fun GlassBackground(
