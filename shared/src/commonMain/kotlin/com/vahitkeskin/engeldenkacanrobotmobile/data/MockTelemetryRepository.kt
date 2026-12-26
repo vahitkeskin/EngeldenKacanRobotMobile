@@ -86,7 +86,7 @@ class MockTelemetryRepository : ITelemetryRepository {
                         hasSignal = true,
                         manualDriveCommand = "FORWARD"
                     )
-                    addLog("[Telemetri] İleri Sürüş - Mesafe: $distance cm | Servo: 90° | Motorlar: İLERİ (PWM: 180)")
+                    addLog("[Telemetri] İleri sürüş - Mesafe sensörü (HC-SR04): $distance cm | Mesafeyi taşıyan servo (SG90): 90° | Sol teker ve sağ teker: İLERİ")
                     delay(180)
                     distance -= 4
                 }
@@ -109,7 +109,7 @@ class MockTelemetryRepository : ITelemetryRepository {
                 if (_telemetry.value.isManualMode) continue
 
                 // 3. SERVO SOLA DÖNÜYOR (145°)
-                addLog("[Servo Tarama] Sola dönülüyor (145°)...")
+                addLog("[Mesafeyi taşıyan servo SG90] Sola dönülüyor (145°)...")
                 for (a in 90..145 step 15) {
                     if (_telemetry.value.isManualMode) break
                     _telemetry.value = _telemetry.value.copy(servoAngle = a)
@@ -117,13 +117,13 @@ class MockTelemetryRepository : ITelemetryRepository {
                 }
                 val measuredLeft = 46
                 _telemetry.value = _telemetry.value.copy(leftDistance = measuredLeft)
-                addLog("[Sonar Ölçüm] Sol Mesafe: $measuredLeft cm")
+                addLog("[Mesafe sensörü HC-SR04] Sol mesafe: $measuredLeft cm")
                 delay(350)
 
                 if (_telemetry.value.isManualMode) continue
 
                 // 4. SERVO SAĞA DÖNÜYOR (35°)
-                addLog("[Servo Tarama] Sağa dönülüyor (35°)...")
+                addLog("[Mesafeyi taşıyan servo SG90] Sağa dönülüyor (35°)...")
                 for (a in 145 downTo 35 step 15) {
                     if (_telemetry.value.isManualMode) break
                     _telemetry.value = _telemetry.value.copy(servoAngle = a)
@@ -131,7 +131,7 @@ class MockTelemetryRepository : ITelemetryRepository {
                 }
                 val measuredRight = 18
                 _telemetry.value = _telemetry.value.copy(rightDistance = measuredRight)
-                addLog("[Sonar Ölçüm] Sağ Mesafe: $measuredRight cm")
+                addLog("[Mesafe sensörü HC-SR04] Sağ mesafe: $measuredRight cm")
                 delay(350)
 
                 if (_telemetry.value.isManualMode) continue
@@ -189,7 +189,7 @@ class MockTelemetryRepository : ITelemetryRepository {
             servoAngle = clamped,
             hasSignal = true
         )
-        addLog("[Manuel Servo] Açı ayarlandı: $clamped°")
+        addLog("[Mesafeyi taşıyan servo SG90] Açı ayarlandı: $clamped°")
     }
 
     override fun emergencyStop() {
@@ -225,10 +225,6 @@ class MockTelemetryRepository : ITelemetryRepository {
         } else {
             startAutonomous()
         }
-    }
-
-    override fun triggerHorn() {
-        addLog("[Donanım] 📢 KORNA ÇALINDI! (Buzzer 800Hz / 200ms tetiklendi)")
     }
 
     override fun toggleChargingSimulation() {

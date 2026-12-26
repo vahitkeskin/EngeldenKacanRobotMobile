@@ -247,8 +247,10 @@ fun RobotControllerScreen(
                     Text(
                         text = Strings.servoTitle,
                         color = colors.textMuted,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     // Anlık Servo Açısı
@@ -369,13 +371,16 @@ fun RobotControllerScreen(
                 }
             }
 
-            GlassPillButton(
-                text = Strings.btnHorn,
-                onClick = { repository.triggerHorn() },
-                modifier = Modifier.fillMaxWidth(),
-                filled = false,
-                colors = colors,
-                isDark = isDark
+            Text(
+                text = when {
+                    !telemetry.hasSignal -> Strings.irWaiting
+                    telemetry.irCommand < 0 -> Strings.irNone
+                    else -> Strings.irCode(telemetry.irCommand, telemetry.irCount)
+                },
+                color = colors.textSecondary,
+                fontSize = 13.sp,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.fillMaxWidth()
             )
 
         }

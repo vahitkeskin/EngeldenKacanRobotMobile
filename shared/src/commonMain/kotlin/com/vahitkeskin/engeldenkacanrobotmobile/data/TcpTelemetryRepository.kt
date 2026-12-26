@@ -117,11 +117,6 @@ class TcpTelemetryRepository : ITelemetryRepository {
         }
     }
 
-    override fun triggerHorn() {
-        sendRaw("BUZZER")
-        addLog("[Korna] BUZZER gönderildi.")
-    }
-
     override fun toggleChargingSimulation() {
         addLog("[Güç] Şarj simülasyonu gerçek donanımda kapalı.")
     }
@@ -133,7 +128,7 @@ class TcpTelemetryRepository : ITelemetryRepository {
             return
         }
         sendRaw("WIFI:SET:$cleanSsid:${password.trim()}")
-        addLog("[Wi-Fi] Ayar ESP32'ye gönderildi: $cleanSsid")
+        addLog("[Wi-Fi kartı ESP32] Ayar gönderildi: $cleanSsid")
         scheduleReconnect(2500)
     }
 
@@ -215,7 +210,7 @@ class TcpTelemetryRepository : ITelemetryRepository {
         lastTarget = "$host:$port"
         saveRobotTarget(lastTarget)
         _isConnected.value = true
-        addLog("[Wi-Fi] ESP32 köprüsüne bağlandı: $host:$port")
+        addLog("[Wi-Fi kartı ESP32] Bağlandı: $host:$port")
         platformLog("Wi-Fi", "Robot bulundu: $host:$port")
         handshake.forEach { handleLine(it) }
         sendRaw("WIFI:GET")
@@ -253,18 +248,18 @@ class TcpTelemetryRepository : ITelemetryRepository {
     override fun toggleEsp32Log() {
         val enabled = !_esp32LogEnabled.value
         _esp32LogEnabled.value = enabled
-        platformLog("ESP32", if (enabled) "logcat açık" else "logcat kapalı")
+        platformLog("Wi-Fi kartı ESP32", if (enabled) "logcat açık" else "logcat kapalı")
     }
 
     private fun handleLine(line: String) {
         if (line.isEmpty()) return
         if (_esp32LogEnabled.value) {
             beautifyJson(line).lineSequence().forEach { prettyLine ->
-                platformLog("ESP32", prettyLine)
+                platformLog("Wi-Fi kartı ESP32", prettyLine)
             }
         }
         if (line.contains("\"wifi_status\"")) {
-            addLog("[ESP32] $line")
+            addLog("[Wi-Fi kartı ESP32] $line")
             val ip = extract(line, "ip")
             val ssid = extract(line, "ssid")
             val rssi = extract(line, "rssi")?.toIntOrNull()
@@ -295,7 +290,7 @@ class TcpTelemetryRepository : ITelemetryRepository {
         if (line.contains("\"front\"") && line.contains("\"angle\"")) {
             parseTelemetry(line)
         } else {
-            addLog("[ESP32] $line")
+            addLog("[Wi-Fi kartı ESP32] $line")
         }
     }
 
@@ -311,6 +306,8 @@ class TcpTelemetryRepository : ITelemetryRepository {
         val chg = extract(raw, "chg") == "1"
         val usb = extract(raw, "usb") == "1"
         val vcc = extract(raw, "vcc")?.toFloatOrNull() ?: 0f
+        val ir = extract(raw, "ir")?.toIntOrNull() ?: -1
+        val irCount = extract(raw, "ir_n")?.toIntOrNull() ?: 0
         val current = _telemetry.value
         _telemetry.value = current.copy(
             frontDistance = front,
@@ -324,6 +321,8 @@ class TcpTelemetryRepository : ITelemetryRepository {
             isCharging = chg,
             isUsbPowered = usb,
             boardVoltage = vcc,
+            irCommand = ir,
+            irCount = irCount,
             hasSignal = true,
             timestamp = 0L,
             isManualMode = state == 3,

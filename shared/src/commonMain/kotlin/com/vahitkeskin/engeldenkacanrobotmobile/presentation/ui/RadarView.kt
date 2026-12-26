@@ -353,9 +353,9 @@ fun RadarView(
             Text(
                 text = Strings.radarTitle,
                 color = radarAccent,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                maxLines = 2,
                 modifier = Modifier.weight(1f)
             )
             if (telemetry.hasSignal) {

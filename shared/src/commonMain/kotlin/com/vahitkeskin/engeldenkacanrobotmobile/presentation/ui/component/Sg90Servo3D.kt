@@ -83,8 +83,8 @@ fun Sg90Servo3DView(
 ) {
     val polygons = Sg90Servo3D.buildStandalone(servoAngle = servoAngle)
     Part3DPreviewBox(
-        title = "SG90 Mikro Servo Motor",
-        subtitle = "Şeffaf Mavi Kasa & Dönen U-Braket",
+        title = "Mesafeyi taşıyan servo (SG90)",
+        subtitle = "Mesafe sensörünü sağa sola çevirir",
         polygons = polygons,
         modifier = modifier,
         yaw = -35f,

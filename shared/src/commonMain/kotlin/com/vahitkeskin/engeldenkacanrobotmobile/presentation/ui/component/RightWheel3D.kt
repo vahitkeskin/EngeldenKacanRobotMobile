@@ -117,8 +117,8 @@ fun RightWheel3DView(
 ) {
     val polygons = RightWheel3D.buildStandalone(direction = direction, phase = phase)
     Part3DPreviewBox(
-        title = "Sağ Tekerlek (Right Wheel)",
-        subtitle = "32-Segment Kauçuk Lastik & Sarı Jant",
+        title = "Sağ teker",
+        subtitle = "Kauçuk lastik ve sarı jant",
         polygons = polygons,
         modifier = modifier,
         yaw = 45f,

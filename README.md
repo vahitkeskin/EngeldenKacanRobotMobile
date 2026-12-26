@@ -283,15 +283,16 @@ Engelden Kaçan Robot projesinin elektronik altyapısı, düşük güç tüketim
 
 | Bileşen | Model / Tip | Çalışma Gerilimi | Görevi ve Teknik Parametreleri |
 |:---|:---|:---|:---|
-| **Ana İşlemci** | Arduino UNO R3 / Nano | 5.0V DC (7-12V Vin) | 16 MHz Atmega328P, otonom algoritma, telemetri derleme |
-| **Mesafe Sensörü** | HC-SR04 Ultrasonik | 5.0V DC | 2 cm - 400 cm menzil, 15° ölçüm açısı, 3 mm hassasiyet |
-| **Servo Motor** | TowerPro SG90 Mini | 4.8V - 6.0V DC | Ultrasonik sensörü 0°-180° çevirerek çevre taraması yapar |
-| **Motor Sürücü** | L298N Dual H-Bridge | 5V Lojik, 5-35V Motor | Çift DC motor yön ve PWM hız kontrolü (2A tepe akımı) |
+| **Ana kart** | Arduino Uno R3 | 5.0V DC (7-12V Vin) | 16 MHz Atmega328P, otonom algoritma, telemetri derleme |
+| **Mesafe sensörü** | HC-SR04 | 5.0V DC | 2 cm - 400 cm menzil, 15° ölçüm açısı, 3 mm hassasiyet |
+| **Mesafeyi taşıyan servo** | SG90 | 4.8V - 6.0V DC | Mesafe sensörünü 0°-180° çevirerek çevre taraması yapar |
+| **Motor sürücü kartı** | L298N | 5V Lojik, 5-35V Motor | Sol teker ve sağ teker yön ve hız kontrolü (2A tepe akımı) |
 | **DC Motorlar** | 2x Sarı TT Dişli Motor | 3V - 6V DC | 1:48 redüksiyon oranı, çift tekerlek bağımsız diferansiyel sürüş |
 | **Batarya Paketi** | 2S 18650 Li-Ion | 7.4V Nom / 8.4V Tepe | 2x 3.7V 2500mAh seri bağlı yüksek deşarjlı lityum hücre |
 | **BMS Koruma Kartı**| 2S 8.4V 10A Li-Ion BMS | 8.4V Şarj Kesme | Aşırı şarj, aşırı deşarj (<6.0V) ve kısa devre koruması |
 | **Voltaj Sensörü** | Direnç Bölücü Köprü | 0V - 10V Giriş | 10kΩ + 4.7kΩ dirençlerle pil voltajını 0-5V ADC aralığına düşürür |
-| **Haberleşme** | HC-05 / HC-06 Bluetooth | 3.3V / 5.0V UART | 115200 baud kablosuz yer istasyonu seri köprüsü |
+| **Wi-Fi kartı** | ESP32 | 3.3V UART, 5V besleme | 115200 baud, TCP 8080 |
+| **Kızılötesi alıcı** | VS1838B / TSOP 38 kHz | 5.0V DC | NEC kumanda kodunu D3 üzerinden okur |
 
 ### 5.2. Arduino Pinout ve Bağlantı Tablosu
 
@@ -301,18 +302,17 @@ Engelden Kaçan Robot projesinin elektronik altyapısı, düşük güç tüketim
 +------------+--------------------+----------------+----------------------+
 | Pin Adı    | Bağlı Bileşen      | Sinyal Türü    | Fonksiyon            |
 +------------+--------------------+----------------+----------------------+
-| Pin 2      | HC-SR04 ECHO       | Dijital Giriş  | Mesafe süresi okuma  |
-| Pin 3 (PWM)| L298N ENA (Sol Hız)| PWM Çıkış      | Sol motor PWM kontrol|
-| Pin 4      | L298N IN1 (Sol Yön)| Dijital Çıkış  | Sol motor ileri/geri |
-| Pin 5      | L298N IN2 (Sol Yön)| Dijital Çıkış  | Sol motor yön tersi  |
-| Pin 6 (PWM)| L298N ENB (Sağ Hız)| PWM Çıkış      | Sağ motor PWM kontrol|
-| Pin 7      | L298N IN3 (Sağ Yön)| Dijital Çıkış  | Sağ motor ileri/geri |
-| Pin 8      | L298N IN4 (Sağ Yön)| Dijital Çıkış  | Sağ motor yön tersi  |
-| Pin 9 (PWM)| SG90 Servo Sinyal  | PWM Çıkış      | Radar açı yönlendirme|
-| Pin 10     | HC-SR04 TRIG       | Dijital Çıkış  | 10us tetikleme palsi |
-| Pin 0 (RX) | Bluetooth TXD      | UART Giriş     | Mobil komut dinleme  |
-| Pin 1 (TX) | Bluetooth RXD      | UART Çıkış     | Telemetri gönderme   |
-| Analog A0  | Direnç Köprüsü     | Analog ADC     | Batarya voltaj takibi|
+| Pin 2      | Sol teker yönü, motor sürücü kartı IN1 (L298N) | Dijital Çıkış | Sol teker ileri/geri |
+| Pin 3      | Kızılötesi alıcı S (VS1838B) | Dijital Giriş | 38 kHz kumanda alıcı |
+| Pin 4      | Sol teker yön tersi, motor sürücü kartı IN2 (L298N) | Dijital Çıkış | Sol teker yön |
+| Pin 5      | Teker enable, motor sürücü kartı ENB (L298N) | Dijital Çıkış | ENB enable. ENA kapağı kartta takılı kalır |
+| Pin 7      | Sağ teker yönü, motor sürücü kartı IN3 (L298N) | Dijital Çıkış | Sağ teker ileri/geri |
+| Pin 8      | Sağ teker yön tersi, motor sürücü kartı IN4 (L298N) | Dijital Çıkış | Sağ teker yön |
+| Pin 0 (RX) | Wi-Fi kartı D22 (ESP32) | UART Giriş | Köprü komut hattı |
+| Pin 1 (TX) | Wi-Fi kartı D21 (ESP32) | UART Çıkış | Telemetri gönderme |
+| Analog A0  | Mesafe sensörü ECHO (HC-SR04) | Dijital Giriş | Mesafe süresi okuma |
+| Analog A1  | Mesafe sensörü TRIG (HC-SR04) | Dijital Çıkış | 10us tetikleme palsi |
+| Analog A2  | Mesafeyi taşıyan servo sinyal (SG90) | PWM Çıkış | Mesafe sensörünü çevirir |
 +------------+--------------------+----------------+----------------------+
 ```
 

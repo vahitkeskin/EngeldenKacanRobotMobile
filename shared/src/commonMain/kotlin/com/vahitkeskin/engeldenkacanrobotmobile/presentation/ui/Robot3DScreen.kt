@@ -774,22 +774,22 @@ private fun hardwareMetricItems(
     }
     return listOf(
         HardwareMetricItem(
-            title = "🏎️ " + Strings.leftWheel,
+            title = Strings.leftWheel,
             value = if (telemetry.hasSignal) "${leftState.direction.symbol} ${leftState.speedPwm}" else "--",
             color = if (leftState.direction == WheelDirection.FORWARD) EKRobotColor.Status.Success else if (leftState.direction == WheelDirection.BACKWARD) EKRobotColor.Status.Danger else colors.textMuted
         ),
         HardwareMetricItem(
-            title = "🏎️ " + Strings.rightWheel,
+            title = Strings.rightWheel,
             value = if (telemetry.hasSignal) "${rightState.speedPwm} ${rightState.direction.symbol}" else "--",
             color = if (rightState.direction == WheelDirection.FORWARD) EKRobotColor.Status.Success else if (rightState.direction == WheelDirection.BACKWARD) EKRobotColor.Status.Danger else colors.textMuted
         ),
         HardwareMetricItem(
-            title = "🔄 Servo",
+            title = Strings.servoMotor,
             value = if (telemetry.hasSignal) "${telemetry.servoAngle}°" else "--°",
             color = EKRobotColor.Brand.BlueLight
         ),
         HardwareMetricItem(
-            title = "🎯 HC-SR04",
+            title = Strings.ultrasonicSensor,
             value = if (telemetry.hasSignal && telemetry.frontDistance > 0) "${telemetry.frontDistance}cm" else "--",
             color = distColor
         )
@@ -820,7 +820,8 @@ private fun MiniMetricPill(
             color = colors.textMuted,
             fontSize = if (compact) 7.sp else 8.sp,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1
+            maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
         Text(
             text = value,

@@ -18,7 +18,6 @@ interface ITelemetryRepository {
     fun emergencyStop()
     fun startAutonomous()
     fun setManualMode(enabled: Boolean)
-    fun triggerHorn()
 
     // ⚡ Batarya & Şarj Simülasyonu / Durum Yönetimi
     fun toggleChargingSimulation()

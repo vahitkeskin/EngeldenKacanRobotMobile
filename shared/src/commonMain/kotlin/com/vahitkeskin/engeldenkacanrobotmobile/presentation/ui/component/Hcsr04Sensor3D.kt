@@ -332,8 +332,8 @@ fun Hcsr04Sensor3DView(
 ) {
     val polygons = Hcsr04Sensor3D.buildStandalone(telemetry = telemetry)
     Part3DPreviewBox(
-        title = "HC-SR04 Ultrasonik Sensör",
-        subtitle = "2x 24-Segment Alüminyum Transdüser (T/R) & Sonar",
+        title = "Mesafe sensörü (HC-SR04)",
+        subtitle = "Önündeki engeli ölçen ultrasonik göz",
         polygons = polygons,
         modifier = modifier,
         yaw = -25f,

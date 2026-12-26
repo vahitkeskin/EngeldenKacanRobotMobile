@@ -315,7 +315,7 @@ private fun ConnectionStrip(
                 )
                 val detail = if (isConnected) {
                     val ip = telemetry.i2cInfo.ipAddress.ifBlank { TcpTelemetryRepository.DEFAULT_TARGET }
-                    val ssid = telemetry.i2cInfo.wifiSsid.ifBlank { "ESP32" }
+                    val ssid = telemetry.i2cInfo.wifiSsid.ifBlank { Strings.i2cBus }
                     "$ssid · $ip"
                 } else {
                     if (Strings.isTurkish()) "Yerel ağda robot aranıyor" else "Looking for robot on local network"
@@ -387,7 +387,7 @@ private fun SideDistanceCard(
         ) {
             SideRow(Strings.leftScan, telemetry.leftDistance, telemetry.hasSignal, colors)
             SideRow(Strings.rightScan, telemetry.rightDistance, telemetry.hasSignal, colors)
-            SideRow(Strings.servoTitle, telemetry.servoAngle, telemetry.hasSignal, colors, suffix = "°")
+            SideRow(Strings.servoTitle, telemetry.servoAngle, telemetry.hasSignal, colors, suffix = "°", maxLines = 2)
         }
     }
 }
@@ -398,10 +398,11 @@ private fun SideRow(
     value: Int,
     hasSignal: Boolean,
     colors: AppColors,
-    suffix: String = " cm"
+    suffix: String = " cm",
+    maxLines: Int = 1
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        AnimatedSwapText(label, color = colors.textMuted, fontSize = 13.sp)
+        AnimatedSwapText(label, color = colors.textMuted, fontSize = 12.sp, maxLines = maxLines, modifier = Modifier.weight(1f).padding(end = 8.dp))
         if (hasSignal && value >= 0) {
             AnimatedCountText(
                 value = value,

@@ -145,7 +145,7 @@ fun SettingsScreen(
                     GlassField(
                         value = robotTarget,
                         onValueChange = { robotTarget = it },
-                        label = "ESP32 IP:PORT",
+                        label = if (Strings.isTurkish()) "Wi-Fi kartı IP:PORT (ESP32)" else "Wi-Fi board IP:PORT (ESP32)",
                         colors = colors
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -188,7 +188,7 @@ fun SettingsScreen(
                         password = true
                     )
                     GlassPillButton(
-                        text = if (Strings.isTurkish()) "ESP32'ye kaydet" else "Save to ESP32",
+                        text = if (Strings.isTurkish()) "Wi-Fi kartına kaydet (ESP32)" else "Save to Wi-Fi board (ESP32)",
                         onClick = { repository.configureWifi(wifiSsid, wifiPass) },
                         enabled = isConnected && wifiSsid.isNotBlank(),
                         modifier = Modifier.fillMaxWidth(),

@@ -59,6 +59,8 @@ data class RobotTelemetry(
     val isCharging: Boolean = false,
     val isUsbPowered: Boolean = false,
     val boardVoltage: Float = 0f,
+    val irCommand: Int = -1,
+    val irCount: Int = 0,
     // Manuel Müdahale & Kumanda Durumu
     val isManualMode: Boolean = false,
     val manualDriveCommand: String = "STOP", // FORWARD, BACKWARD, LEFT, RIGHT, STOP

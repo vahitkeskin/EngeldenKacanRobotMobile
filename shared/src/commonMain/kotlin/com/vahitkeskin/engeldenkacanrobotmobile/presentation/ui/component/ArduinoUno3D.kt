@@ -109,8 +109,8 @@ fun ArduinoUno3DView(
 ) {
     val polygons = ArduinoUno3D.buildStandalone(telemetry = telemetry)
     Part3DPreviewBox(
-        title = "Arduino Uno R3",
-        subtitle = "ATmega328P, USB-B, DC Jack & Headers",
+        title = "Ana kart (Arduino Uno)",
+        subtitle = "ATmega328P, USB-B, DC Jack ve pin başlıkları",
         polygons = polygons,
         modifier = modifier,
         yaw = -30f,

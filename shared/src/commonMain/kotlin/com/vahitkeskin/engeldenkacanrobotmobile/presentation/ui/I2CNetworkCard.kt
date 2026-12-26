@@ -204,7 +204,7 @@ fun I2CNetworkCard(
                         InfoBox(
                             title = Strings.i2cSlaveAddr,
                             value = i2cAddress,
-                            subtext = "ESP32 GPIO21 RX / GPIO22 TX",
+                            subtext = if (Strings.isTurkish()) "Wi-Fi kartı D21 RX / D22 TX (ESP32)" else "Wi-Fi board D21 RX / D22 TX (ESP32)",
                             highlightColor = EKRobotColor.Brand.SkyAccent,
                             colors = colors,
                             modifier = Modifier.weight(1f)
@@ -212,7 +212,7 @@ fun I2CNetworkCard(
                         InfoBox(
                             title = Strings.i2cBusSpeed,
                             value = i2cSpeed,
-                            subtext = "Arduino pin 1/0",
+                            subtext = if (Strings.isTurkish()) "Ana kart pin 1/0 (Arduino Uno)" else "Main board pin 1/0 (Arduino Uno)",
                             highlightColor = EKRobotColor.Status.Success,
                             colors = colors,
                             modifier = Modifier.weight(1f)

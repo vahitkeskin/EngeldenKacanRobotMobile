@@ -30,7 +30,7 @@ import kotlin.math.sin
 
 /**
  * 📡 ServoGaugeView
- * Robotun önündeki SG90 servo motorun anlık dönme açısını (0° Sağ - 90° Merkez - 180° Sol)
+ * Mesafeyi taşıyan servo (SG90) anlık dönme açısını (0° Sağ - 90° Merkez - 180° Sol)
  * modern ve yüksek okunabilirlikli bir yarı dairesel gösterge kadranı (instrument dial) olarak sunar.
  */
 @Composable
@@ -52,9 +52,9 @@ fun ServoGaugeView(
         Text(
             text = Strings.servoTitle,
             color = colors.textPrimary,
-            fontSize = 14.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+            maxLines = 2,
             modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)
         )
 

@@ -62,8 +62,8 @@ object L298NDriver3D {
 fun L298NDriver3DView(modifier: Modifier = Modifier) {
     val polygons = L298NDriver3D.buildStandalone()
     Part3DPreviewBox(
-        title = "L298N Motor Sürücü",
-        subtitle = "Alüminyum Soğutucu, Klemensler & Kondansatörler",
+        title = "Motor sürücü kartı (L298N)",
+        subtitle = "Sol teker ve sağ tekeri sürer",
         polygons = polygons,
         modifier = modifier,
         yaw = -30f,
